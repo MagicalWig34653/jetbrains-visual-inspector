@@ -109,6 +109,15 @@ offsets come from the file on disk, not the unsaved buffer; a UTF-8 BOM may shif
 rewritten code, so toggling needs a restart. Not yet integrated into the plugin. `./scripts/verify.sh`
 was not re-run.
 
+## Phase 2 exit coverage (2026-11-21)
+
+Both directions and the unmappable case are now covered by automated tests on the static-html fixture,
+tied together by a golden file; the matrix with test names is in `docs/research/test-report.md`.
+Verified in this session: `npm test` 264 of 264, `npm run typecheck` clean, `npm run test:hooks` 57 of 57,
+`scripts/gradle-docker.sh test verifyPlugin --rerun-tasks` 87 of 87 Kotlin tests, Verifier Compatible
+with both products, `php-support/tests/check.sh` PASS. Still manual:
+JCEF transport, real editor open, real browser `tbody`, PhpStorm. `./scripts/verify.sh` and CI were not run.
+
 ## Test gap closing (2026-11-11)
 
 Details and the manual `runIde` checklist: `docs/research/test-report.md`. Verified in this session:

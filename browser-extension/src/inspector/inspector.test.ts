@@ -4,6 +4,7 @@
  * manual runIde checklist in docs/research/test-report.md.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 import { startInspector } from "./inspector.ts";
 import type { InspectorHandle, Transport } from "./inspector.ts";
@@ -502,4 +503,120 @@ test("dispose while a frame is pending never paints afterwards", () => {
   dispatch("pointermove", event(a));
   inspector.dispose();
   assert.doesNotThrow(flushFrames);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Fixture chain: test-fixtures/static-html/index.html -> LocationInjector output (the golden file is
+// pinned by the Kotlin FixtureGoldenTest) -> this overlay -> protocol message. The DOM is built from
+// the golden file with a tiny tokenizer; the only simulated browser step is the implicit <tbody>.
+// ---------------------------------------------------------------------------------------------
+const FIXTURE_DIR = new URL("../../../test-fixtures/static-html/", import.meta.url);
+const fixtureSource = readFileSync(new URL("index.html", FIXTURE_DIR), "utf8");
+const fixtureInjected = readFileSync(new URL("index.injected.html", FIXTURE_DIR), "utf8");
+const VOID_TAGS = new Set(["meta", "link", "br", "img", "hr", "input"]);
+
+function parseInjected(markup: string): StubElement {
+  const root = new StubElement("#root");
+  const stack = [root];
+  for (const m of markup.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<(\/)?([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g)) {
+    const [, closing, name, rest] = m;
+    const tag = name!.toLowerCase();
+    if (closing) {
+      stack.pop();
+      continue;
+    }
+    const el = new StubElement(tag);
+    const src = /data-vi-src="([^"]*)"/.exec(rest!);
+    if (src) el.attrs.set("data-vi-src", src[1]!);
+    el.attrs.set("id", /\bid="([^"]*)"/.exec(rest!)?.[1] ?? "");
+    stack.at(-1)!.append(el);
+    if (!VOID_TAGS.has(tag) && !rest!.endsWith("/")) stack.push(el);
+  }
+  return root;
+}
+
+/** What the HTML parser does for `<table><tr>`: inserts a <tbody> that has no source location. */
+function insertImplicitTbody(table: StubElement): StubElement {
+  const tbody = new StubElement("tbody");
+  const rows = [...table.children];
+  table.children = [];
+  table.append(tbody);
+  for (const row of rows) tbody.append(row);
+  return tbody;
+}
+
+function loadFixture(): { byId: (id: string) => StubElement; tbody: StubElement; all: StubElement[] } {
+  const tree = parseInjected(fixtureInjected);
+  const page = tree.descendants().find((e) => e.tagName === "BODY")!;
+  for (const child of [...page.children]) body.append(child);
+  const all = body.descendants();
+  const table = all.find((e) => e.tagName === "TABLE")!;
+  const tbody = insertImplicitTbody(table);
+  return { byId: (id) => all.find((e) => e.attrs.get("id") === id)!, tbody, all };
+}
+
+const sourceOffset = (needle: string) => {
+  const at = fixtureSource.indexOf(needle);
+  assert.notEqual(at, -1, `fixture no longer contains ${needle}`);
+  return at;
+};
+
+test("fixture: every injected offset points at its own start tag in the original file", () => {
+  const startTags = [...fixtureSource.replace(/<!--[\s\S]*?-->/g, (c) => " ".repeat(c.length)).matchAll(/<[a-zA-Z]/g)];
+  // the whole golden tree (including html, head, body), not only the part the page stub shows
+  const golden = parseInjected(fixtureInjected).descendants().filter((e) => e.attrs.has("data-vi-src"));
+  assert.equal(golden.length, startTags.length);
+  for (const el of golden) {
+    const [path, offset] = el.attrs.get("data-vi-src")!.split(":");
+    assert.equal(path, "index.html");
+    assert.ok(fixtureSource.startsWith(`<${el.tagName.toLowerCase()}`, Number(offset)), `${el.tagName} at ${offset}`);
+  }
+});
+
+test("fixture: click on the deeply nested span navigates to that exact tag (page to IDE)", () => {
+  const { byId } = loadFixture();
+  inspector = startInspector(h.transport);
+  inspector.setInspectMode(true);
+  dispatch("click", event(byId("deep")));
+  assert.deepEqual(JSON.parse(h.sent.at(-1)!), {
+    v: 1, type: "navigate", path: "index.html", offset: sourceOffset('<span id="deep"'), label: "span", index: 0, count: 1,
+  });
+});
+
+test("fixture: click on a table cell navigates to the td even though the browser added a tbody", () => {
+  const { all } = loadFixture();
+  const td = all.find((e) => e.tagName === "TD")!;
+  inspector = startInspector(h.transport);
+  inspector.setInspectMode(true);
+  dispatch("click", event(td));
+  const m = JSON.parse(h.sent.at(-1)!);
+  assert.equal(m.type, "navigate");
+  assert.equal(m.offset, sourceOffset("<td>"));
+});
+
+test("fixture: click on the browser-inserted tbody is unmappable and offers the table as ancestor", () => {
+  const { tbody } = loadFixture();
+  inspector = startInspector(h.transport);
+  inspector.setInspectMode(true);
+  dispatch("click", event(tbody));
+  assert.deepEqual(JSON.parse(h.sent.at(-1)!), {
+    v: 1, type: "unmappable", tag: "tbody", label: "tbody",
+    ancestor: { path: "index.html", offset: sourceOffset('<table id="implicit-tbody"'), label: "table" },
+  });
+});
+
+test("fixture: highlight from the IDE for the span offset marks exactly that element (IDE to page)", () => {
+  const { byId } = loadFixture();
+  const span = byId("deep");
+  inspector = startInspector(h.transport);
+  inspector.receive(JSON.stringify({ v: 1, type: "highlight", path: "index.html", offset: sourceOffset('<span id="deep"'), index: 0 }));
+  assert.equal(highlightBoxes().length, 1);
+  assert.equal(span.scrolledIntoView.length, 1);
+});
+
+test("fixture: highlight for an offset that no element carries draws nothing", () => {
+  loadFixture();
+  inspector = startInspector(h.transport);
+  inspector.receive(JSON.stringify({ v: 1, type: "highlight", path: "index.html", offset: sourceOffset("<tr>") + 1 }));
+  assert.equal(highlightBoxes().length, 0);
 });

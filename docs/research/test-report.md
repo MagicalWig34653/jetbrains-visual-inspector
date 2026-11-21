@@ -117,3 +117,28 @@ sh php-support/tests/check.sh
 No DOM test in a real browser engine; no test that the Kotlin and TS builders agree on label/tag edge cases
 beyond the shared vectors; Windows path behavior (backslash, drive letters) only tested as syntax rejects, and
 symlink tests skip where symlinks are unsupported; no test for HTTP keep-alive/`Connection: close` handling.
+
+## Phase 2 exit coverage (2026-11-21)
+
+Exit criterion (roadmap): both directions on `test-fixtures/static-html` with automated tests, including
+elements that cannot be mapped. The chain is pinned to identical bytes by
+`test-fixtures/static-html/index.injected.html`: Kotlin `FixtureGoldenTest` requires the real injector to
+produce exactly this file, the TypeScript `fixture:` tests load it into the overlay.
+
+| Link | Direction | Test | Where |
+| --- | --- | --- | --- |
+| Source file to injected markup | both | `FixtureGoldenTest.injectedFixtureEqualsTheGoldenFileUsedByTheOverlayTests`, `PsiOffsetTest.testInjectedOffsetsEqualPsiTagOffsets`, `BuiltInServerInjectionTest.testServesInjectedHtmlFromUnsavedBufferWithPsiOffsets` | Kotlin |
+| Offsets point at their own tag in the original file | both | `fixture: every injected offset points at its own start tag in the original file` | TS |
+| Click to `navigate` | page to IDE | `fixture: click on the deeply nested span navigates to that exact tag`, `fixture: click on a table cell navigates to the td even though the browser added a tbody` | TS |
+| Unmappable element | page to IDE | `fixture: click on the browser-inserted tbody is unmappable and offers the table as ancestor` | TS |
+| `navigate`/`unmappable` to editor | page to IDE | `PageMessageHandlerTest` (`navigateOpensResolvedFileAndAcks`, `unmappableNotifiesAndNeverNavigates`, failure cases) with a fake editor opener | Kotlin |
+| Caret to offset | IDE to page | `HighlightTargetTest.testCaretOnStaticHtmlFixtureMapsToTheTagsTheOverlayHighlights` (includes the caret next to the source-less `tbody`) | Kotlin |
+| `highlight` to boxes | IDE to page | `fixture: highlight from the IDE for the span offset marks exactly that element`, `fixture: highlight for an offset that no element carries draws nothing` | TS |
+
+Checked by mutation: moving one offset in the golden file fails 3 TypeScript tests; a wrong expectation in
+the new Kotlin test fails it.
+
+Not covered automatically, because it needs a real browser or IDE window: the JCEF transport, the real
+`OpenFileDescriptor` call, the real browser inserting the `tbody` (simulated in the stub) and rendering.
+The owner confirmed both directions by hand in WebStorm on 2026-11-08 (`test-fixtures/demo-site`).
+

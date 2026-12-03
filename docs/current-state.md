@@ -1,11 +1,29 @@
 # Current state
 
-Last updated: 2026-11-08, after the phase 1 feasibility analysis and the owner's answers (ADR 0009).
+Last updated: 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
-Phase: 0 (project setup) finished; phase 1 (architecture and feasibility) not started. The owner's
-product decisions are recorded in ADR 0008 (raw answers: `docs/research/owner-answers.json`).
+Phase: 0 and 1 finished. Phase 2 (MVP for static HTML) is functionally done and covered by automated
+tests; only the exit criterion's remaining manual/real-engine checks and PhpStorm are open (see
+"Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
+`docs/research/owner-answers.json`).
+
+## Phase 2 status (2026-12-03)
+
+| Roadmap item | Status | Evidence |
+| --- | --- | --- |
+| JCEF preview in a tool window, static HTML loading | Done, confirmed by the owner in WebStorm (2026-11-08) | `PreviewPanel`, `InspectorToolWindowFactory`; JCEF itself is not testable headlessly |
+| Hover highlighting (overlay) | Done | `browser-extension/src/inspector/inspector.ts`, 27+ tests in `inspector.test.ts` |
+| Click navigation into HTML source, feedback for unmappable elements | Done | `PageMessageHandlerTest`, fixture tests (`tbody` unmappable), `ProjectPathResolver` |
+| Editor-to-preview highlight and next instance | Done, explicit action only (ADR 0009: no caret listener, so "debounced" does not apply) | `HighlightTargetTest`, `InspectorActions` |
+| Exit: both directions on `static-html` with automated tests incl. unmappable | Met on 2026-11-21 | `docs/research/test-report.md` matrix, golden file `index.injected.html` |
+
+The test chain stops at the JCEF transport, the real `OpenFileDescriptor` call and a real browser
+engine; the owner covered those by hand. Open: PhpStorm by hand, an automated test for the JCEF
+transport, and the deprecated-API findings of the Plugin Verifier. Remaining work is the backlog
+(items 11 and following). The sections below are dated logs; the newest facts are in this table and
+in "Verification status".
 
 ## Implemented
 
@@ -19,7 +37,7 @@ preliminary; ADR 0004 and 0005 are `Proposed`.
 
 ## Verification status
 
-Results of 2026-11-08 on macOS (arm64):
+Results of 2026-11-08 on macOS (arm64), superseded by the latest runs in the dated sections and by the run recorded in "Latest full verification" below:
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -35,6 +53,19 @@ Results of 2026-11-08 on macOS (arm64):
 **Limitation:** Foojay could not download JDK 25 locally because GitHub release downloads returned
 HTTP 504 at that point. The run used a checksum-verified Azul Zulu JDK 25.0.5, passed in through
 `-Porg.gradle.java.installations.paths=<jdk-home>`.
+
+## Latest full verification (2026-12-03, macOS arm64, branch `k5/stand-aufnehmen`, docs-only changes on top of 8eb1f28)
+
+`./scripts/verify.sh --full` was run twice: repo check, secret scan, hook tests, TypeScript typecheck and
+tests, inspector bundle, PHP check and `./gradlew build` (plugin tests) all passed; the final step
+`verifyPlugin` **failed locally**: PhpStorm 2026.2.3 Compatible, WebStorm 2026.3 reports
+`com.intellij.lang.html.HTMLLanguage` and `com.intellij.psi.xml` as unresolved (from
+`HighlightTarget.tagOffsetAt`). The cause looks like the locally cached macOS aarch64 WebStorm layout
+(the verifier does not find the bundled `com.intellij.xml` plugin; adding
+`<depends>com.intellij.modules.xml</depends>` only turned it into "missing mandatory dependency", so it
+was reverted). The same code passed the Linux CI Verifier (run 44912241696, 2026-11-21). A re-run on Linux
+in Docker failed with "No space left on device" (Docker VM disk). Open: confirm on CI after the push
+(see below) and decide whether the local macOS WebStorm verification needs a workaround (backlog 12a).
 
 ## Known problems
 
@@ -156,5 +187,6 @@ test project: `test-fixtures/demo-site` (open as its own project).
 
 ## Next task
 
-Owner: try PHP in PhpStorm (steps in `docs/php.md`). Then: Phase 2 exit criteria (automated
-end-to-end coverage), Vue adapter.
+Phase 2 remainder, backlog items 11 to 15 (test first, each with a definition of done). The owner
+tries PHP in PhpStorm by hand (`docs/php.md`). Phase 3 starts with the adapter interface and PHP
+integration (backlog 16), then Vue.

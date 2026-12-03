@@ -2,31 +2,50 @@
 
 Ordered by priority. Move finished items out via `/update-project-state`; history stays in git.
 
-## Now: Phase 1
+## Done (state of 2026-12-03, evidence in `docs/current-state.md` and `docs/research/test-report.md`)
 
-1. **Close phase 1 analysis.** The analysis (`docs/research/feasibility.md`) and the owner answers
-   (ADR 0009) exist. ADR 0004 and 0005 carry the owner decisions and stay `Proposed`: 0004 until
-   spike 2 has a result, 0005 until bridge protocol v1 (item 4) is tested. Nothing else remains.
-2. ~~Gate the injection handler~~ done (`PreviewGate`, per-preview token). Untrusted-project and real-browser behavior remain untested.
-3. **Verify the JCEF preview by hand** (spike 3 is coded and compiled, ADR 0004): run `runIde` in
-   WebStorm and PhpStorm and check real rendering, the "received Ping" round trip, the navigation
-   and popup veto and the "Built-in server" button. Headless tests cannot cover JCEF.
+- Phase 1 closed: analysis, ADR 0004/0005 accepted, spikes 2, 3 and PHP (items 1, 2, 6, 10).
+- Phase 2 MVP for static HTML: preview tool window (5), overlay hover (7), click-to-source with
+  unmappable feedback (8), editor-to-preview highlight and next instance (9; explicit action, ADR 0009).
+- JCEF preview verified by hand by the owner in WebStorm (3).
+- Phase 2 exit coverage: both directions and unmappable on `static-html`, golden file.
 
-## Next: Phase 2
+## Now: rest of Phase 2
 
-5. ~~JCEF preview tool window~~ coded, needs manual `runIde` check (item 3).
-6. ~~Project-confined source location validator~~ done with protocol v1 (`ProjectPathResolver`); wire it into navigation in item 8.
-7. Inspector overlay: hover highlight, tooltip, click capture.
-8. Click-to-source navigation for static HTML, with feedback for unmappable elements.
-9. Editor-to-preview highlighting, debounced and configurable.
-10. ~~PHP spike~~ done (ADR 0004): the `auto_prepend_file` stream wrapper in `php-support/` works, the plugin proxy is not worth building. Next: integrate it (phase 3, first item).
+Each card: write the test first and see it fail, then implement. DoD = acceptance criterion met, test
+run shown green, `./scripts/verify.sh --full` green, CI green, `docs/current-state.md` updated.
+
+11. **PhpStorm smoke.** Owner runs `docs/php.md` steps in PhpStorm and records the result in
+    `docs/current-state.md`. Acceptance: preview, click-to-source and highlight work on one `.php`
+    file, or each failure is a backlog card.
+12. **Remove the Plugin Verifier deprecated/experimental findings** (4 deprecated, 6 experimental,
+    all from `ToolWindowFactory` defaults). Test first: a Verifier check that expects zero such
+    findings (extend `verifyPlugin` assertions or a script over its report). Acceptance: zero findings
+    on PhpStorm 2026.2.3 and WebStorm 2026.3.
+12a. **Local `verifyPlugin` fails for WebStorm 2026.3 on macOS arm64** (unresolved `com.intellij.xml`
+    classes, see `current-state.md`); CI on Linux passes. Test first: the failing `./scripts/verify.sh --full`
+    is the red test. Acceptance: it is green locally, or the limitation is documented in
+    `docs/development.md` with the Docker route working (free the Docker disk first).
+13. **Headless test for the JCEF bridge transport** (`PreviewPanel`, `IdeBridgeSupport`). Test first:
+    a platform test with `JBCefApp.isSupported()` guard that sends a navigate message through the
+    real `JBCefJSQuery`. Acceptance: round trip runs in CI or is skipped with a stated reason;
+    otherwise the manual `runIde` checklist in `test-report.md` stays the gate.
+14. **Test the real `OpenFileDescriptor` navigation** (replace the fake opener in one test with a
+    `BasePlatformTestCase` fixture editor). Acceptance: after `navigate`, the editor caret is at the
+    mapped offset.
+15. **Restrict `plugin.xml` to WebStorm and PhpStorm** (ADR 0008; currently only
+    `com.intellij.modules.platform`). Test first: product-guard/Verifier test that other products
+    are reported incompatible or the plugin refuses to load. Acceptance: Verifier matrix unchanged
+    for the two products.
+
+## Next: Phase 3
+
+16. Adapter interface and integration of `php-support/` into the plugin (vanilla PHP first, ADR 0008).
+17. Vue adapter, then Svelte and React; dev servers and HMR; repeated component instances.
+18. Chrome and Firefox extension with an authenticated local channel.
 
 ## Later
 
-- Restrict `plugin.xml` to WebStorm and PhpStorm (ADR 0008) once phase 1 has found the supported
-  way. It currently depends only on `com.intellij.modules.platform`.
-- Adapter interface; vanilla PHP first, then Vue, Svelte and React adapters (ADR 0008).
-- Chrome and Firefox extension with an authenticated local channel.
 - Twig and Blade evaluation.
 - CI: browser-extension build once a manifest exists.
 - CI: dependency audit once runtime dependencies exist. Dependabot is active already.

@@ -64,8 +64,8 @@ tests, inspector bundle, PHP check and `./gradlew build` (plugin tests) all pass
 (the verifier does not find the bundled `com.intellij.xml` plugin; adding
 `<depends>com.intellij.modules.xml</depends>` only turned it into "missing mandatory dependency", so it
 was reverted). The same code passed the Linux CI Verifier (run 44912241696, 2026-11-21). A re-run on Linux
-in Docker failed with "No space left on device" (Docker VM disk). Open: confirm on CI after the push
-(see below) and decide whether the local macOS WebStorm verification needs a workaround (backlog 12a).
+in Docker failed with "No space left on device" (Docker VM disk). CI on Linux after the push and the merge of Dependabot #3 and #4 (squash, 2026-12-03): run 47206583305, both jobs
+success, including the Plugin Verifier. Open: decide whether the local macOS WebStorm verification needs a workaround (backlog 12a).
 
 ## Known problems
 

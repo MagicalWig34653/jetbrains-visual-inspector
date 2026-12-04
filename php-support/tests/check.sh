@@ -17,7 +17,9 @@ else
   echo "SKIP php-support check: no usable Docker image $IMAGE and no host php 8+"
   exit 0
 fi
-command -v curl >/dev/null 2>&1 && command -v node >/dev/null 2>&1 || { echo "SKIP php-support check: curl or node missing"; exit 0; }
+for tool in curl node shasum xargs mktemp; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "SKIP php-support check: $tool missing"; exit 0; }
+done
 
 WORK="$(mktemp -d "$ROOT/php-support/tests/.work.XXXXXX")"; CID=""; PID=""
 cleanup() { [[ -n "$CID" ]] && docker rm -f "$CID" >/dev/null 2>&1; [[ -n "$PID" ]] && kill "$PID" 2>/dev/null; rm -rf "$WORK"; }

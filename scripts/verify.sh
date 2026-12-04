@@ -11,7 +11,31 @@ if [[ -n "${JDK25_HOME:-}" ]]; then
   GRADLE_ARGS+=("-Porg.gradle.java.installations.paths=${JDK25_HOME}")
 fi
 
-step() { printf '\n==> %s\n' "$1"; }
+CURRENT_STEP="startup"
+step() { CURRENT_STEP="$1"; printf '\n==> %s\n' "$1"; }
+
+# Name the failing step; exit 127 means a command is missing in this environment.
+on_error() {
+  local code=$?
+  printf '\nFAILED in step "%s" (exit %s).\n' "$CURRENT_STEP" "$code" >&2
+  [[ $code -eq 127 ]] && echo "Exit 127 = command not found: install the missing tool (see docs/development.md, Prerequisites)." >&2
+  return 0
+}
+trap on_error ERR
+
+step "Required tools"
+missing=()
+for tool in node npm; do command -v "$tool" >/dev/null 2>&1 || missing+=("$tool"); done
+if [[ -n "${JDK25_HOME:-}" ]]; then
+  [[ -x "$JDK25_HOME/bin/java" ]] || missing+=("java in JDK25_HOME=$JDK25_HOME")
+else
+  command -v java >/dev/null 2>&1 || [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/java" ]] || missing+=("java (JDK 21+ to run Gradle)")
+fi
+if [[ ${#missing[@]} -gt 0 ]]; then
+  echo "verify.sh needs: ${missing[*]}. Node 24+ and a JDK 21+ must be on PATH; see docs/development.md." >&2
+  exit 127
+fi
+[[ -d node_modules ]] || { echo "node_modules missing: run 'npm ci' once first." >&2; exit 1; }
 
 step "Repository and agent setup"
 node scripts/check-repo.mjs

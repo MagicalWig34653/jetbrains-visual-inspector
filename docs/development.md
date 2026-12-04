@@ -8,6 +8,8 @@
 | Node.js | 24 or newer | Runs TypeScript tests through native type stripping; also runs the hooks |
 | Git, GitHub CLI | current | `gh` only for repository operations |
 
+`./scripts/verify.sh` checks `node`, `npm`, a JDK and `node_modules` first and exits 127 naming what is missing; any later failure names its step. Run `npm ci` once before it. `--full` also needs network access for the IDE downloads and the Plugin Verifier.
+
 Gradle needs no installation; use the wrapper. If no JDK 25 is installed, the Foojay resolver
 downloads one. If that download fails, install a JDK 25 or pass one explicitly:
 `./gradlew build -Porg.gradle.java.installations.paths=/path/to/jdk-25/home`, or

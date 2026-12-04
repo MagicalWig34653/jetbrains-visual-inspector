@@ -33,7 +33,7 @@ run shown green, `./scripts/verify.sh --full` green, CI green, `docs/current-sta
 14. **Test the real `OpenFileDescriptor` navigation** (replace the fake opener in one test with a
     `BasePlatformTestCase` fixture editor). Acceptance: after `navigate`, the editor caret is at the
     mapped offset.
-15. **Restrict `plugin.xml` to WebStorm and PhpStorm** (ADR 0008; currently only
+15. **Restrict `plugin.xml` to WebStorm and PhpStorm** (ADR 0008; ADR 0009 chose a runtime guard, so this may be closed: open question to the owner, 2026-12-04; currently only
     `com.intellij.modules.platform`). Test first: product-guard/Verifier test that other products
     are reported incompatible or the plugin refuses to load. Acceptance: Verifier matrix unchanged
     for the two products.

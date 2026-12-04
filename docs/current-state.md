@@ -69,11 +69,12 @@ success, including the Plugin Verifier. Open: decide whether the local macOS Web
 
 ## Known problems
 
-- The Plugin Verifier reports 4 deprecated and 6 experimental API usages, all in
-  `ToolWindowFactory` default methods (`isApplicable`, `isDoNotActivateOnStart`, `manage`,
-  `getAnchor`, `getIcon`), which Kotlin compiles into the implementing class. The plugin source
-  does not call them. Check this when the real tool window is built (for example with the
-  `-Xjvm-default` compiler setting).
+- Plugin Verifier warnings from the `ToolWindowFactory` bridge methods are fixed (2026-12-04):
+  `jvmDefault = NO_COMPATIBILITY` in `plugin/build.gradle.kts` stops Kotlin from generating them.
+  Before: PhpStorm 4 deprecated and 6 experimental usages. After (Docker, `--rerun-tasks`): PhpStorm
+  2026.2.3 and WebStorm 2026.3 Compatible, no usages. Host tests 87 of 87, npm tests 264 of 264.
+  The Docker VM (4 GB) can OOM-kill (exit 137) the test JVM when other containers run; use the host
+  `./gradlew test` then, and `-Dorg.gradle.jvmargs=-Xmx768m` for `verifyPlugin`.
 
 ## Phase 1 progress
 

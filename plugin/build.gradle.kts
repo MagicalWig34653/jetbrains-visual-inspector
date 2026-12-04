@@ -11,6 +11,12 @@ plugins {
 kotlin {
     // IntelliJ Platform 2026.2+ requires Java 25 (docs: build-number-ranges).
     jvmToolchain(25)
+    compilerOptions {
+        // Without this Kotlin generates bridge overrides for every default method of platform interfaces
+        // (e.g. ToolWindowFactory.isApplicable/getAnchor), which the Plugin Verifier reports as deprecated and
+        // experimental API usages although the source never touches them.
+        jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY)
+    }
 }
 
 dependencies {

@@ -24,7 +24,7 @@ done
 WORK="$(mktemp -d "$ROOT/php-support/tests/.work.XXXXXX")"; CID=""; PID=""
 cleanup() { [[ -n "$CID" ]] && docker rm -f "$CID" >/dev/null 2>&1; [[ -n "$PID" ]] && kill "$PID" 2>/dev/null; rm -rf "$WORK"; }
 trap cleanup EXIT
-mkdir "$WORK/outside"; echo '<section id="outside-block">outside root</section>' > "$WORK/outside/outside.php"
+mkdir "$WORK/fc" "$WORK/outside"; echo '<section id="outside-block">outside root</section>' > "$WORK/outside/outside.php"
 hash_tree() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0 shasum | shasum); }
 BEFORE="$(hash_tree "$FIX")"
 FAIL=0
@@ -36,7 +36,7 @@ start() {
   stop
   if [[ "$MODE" == docker ]]; then
     CID="$(docker run -d --rm -p "127.0.0.1::8080" \
-      -v "$FIX:/app:ro" -v "$ROOT/php-support:/vi:ro" -v "$WORK/outside:/outside:ro" \
+      -v "$FIX:/app:ro" -v "$ROOT/php-support:/vi:ro" -v "$WORK/outside:/outside:ro" -v "$WORK/fc:/fc" \
       -e VISUAL_INSPECTOR_DEV="$DEV" -e VISUAL_INSPECTOR_ROOT=/app -e VI_OUTSIDE_FILE=/outside/outside.php \
       "$IMAGE" php -d auto_prepend_file=/vi/visual-inspector-prepend.php "$@" -S 0.0.0.0:8080 -t /app)"
     URL="http://127.0.0.1:$(docker port "$CID" 8080/tcp | head -1 | sed 's/.*://')"
@@ -67,7 +67,14 @@ echo "3. enabled, opcache.enable_cli=1"; DEV=1 start oc -d opcache.enable_cli=1 
   fetch index.php "$WORK/oc1.html"; fetch index.php "$WORK/oc2.html"; fetch status.php "$WORK/status.json"
   echo "  opcache status: $(cat "$WORK/status.json")"
   as check "$FIX" "$WORK/oc1.html" "$WORK/outside/outside.php"; as same "$WORK/oc1.html" "$WORK/oc2.html"
-  as same "$WORK/oc1.html" "$WORK/on1.html"; }
+  as same "$WORK/oc1.html" "$WORK/on1.html"; as uncached "$WORK/status.json"; }
+# A file cache survives restarts: code cached while disabled must not hide the attributes, and vice versa.
+FC="$WORK/fc"; [[ "$MODE" == docker ]] && FC=/fc
+OC=(-d opcache.enable_cli=1 -d "opcache.file_cache=$FC" -d opcache.file_update_protection=0)
+echo "4. file cache: disabled, enabled, disabled"
+DEV=0 start fc-off "${OC[@]}" && fetch index.php "$WORK/fc1.html"
+DEV=1 start fc-on "${OC[@]}" && { fetch index.php "$WORK/fc2.html"; as check "$FIX" "$WORK/fc2.html" "$WORK/outside/outside.php"; }
+DEV=0 start fc-off2 "${OC[@]}" && { fetch index.php "$WORK/fc3.html"; as plain "$WORK/fc3.html"; }
 stop
 [[ "$(hash_tree "$FIX")" == "$BEFORE" ]] || fail "fixture files changed"
 if [[ $FAIL -eq 0 ]]; then echo "PASS php-support check"; else echo "FAILED php-support check"; exit 1; fi

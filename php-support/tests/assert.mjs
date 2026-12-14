@@ -2,6 +2,7 @@
 // the expected offset of a tag is JS String.indexOf (UTF-16 index) of its literal text in the source file
 // with line breaks normalized to \n, which is what the IDE Document offset means.
 //   node assert.mjs check <fixtureDir> <enabled.html> [outsideFile]
+//   node assert.mjs uncached <status.json>
 //   node assert.mjs plain <disabled.html>
 //   node assert.mjs same <a.html> <b.html>
 //   node assert.mjs stripped <enabled.html> <disabled.html>
@@ -28,6 +29,7 @@ const MAPPED = [
   ['partials/header.php', '<header id="site-header" class="top">', 1], ['partials/header.php', '<nav>', 1],
   ['partials/header.php', '<a href="/">', 1],
   ['partials/footer.php', '<footer id="site-footer">', 1], ['partials/footer.php', '<p>', 1],
+  ['partials/bom.php', '<aside id="bom-block">', 1], // the IDE Document has no BOM
   ['partials/card.php', '<li class="card">', 3], ['partials/card.php', '<b class="card-title">', 3],
 ];
 const UNMAPPED = [ // must appear in the page exactly n times and carry no attribute
@@ -41,7 +43,7 @@ if (cmd === 'check') {
   const html = read(htmlFile);
   let expectedTotal = 0;
   for (const [file, needle, count] of MAPPED) {
-    const src = read(join(dir, file)).replace(/\r\n?/g, '\n');
+    const src = read(join(dir, file)).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
     const at = src.indexOf(needle);
     ok(at >= 0 && src.indexOf(needle, at + 1) < 0, `${file}: needle ${needle} must be unique in source`);
     const name = /^<([A-Za-z0-9]+)/.exec(needle)[1];
@@ -59,6 +61,12 @@ if (cmd === 'check') {
   ok(total === expectedTotal, `attribute total ${total}, expected ${expectedTotal} (no extras, none in comment/title text)`);
   ok(!/<title[^>]*>[^<]*data-vi-src/.test(html), 'attribute leaked into title text');
   console.log(`  checked ${MAPPED.length} mapped tags, ${expectedTotal} attributes in page`);
+} else if (cmd === 'uncached') {
+  const names = JSON.parse(read(process.argv[3])).cached;
+  for (const [file] of MAPPED) {
+    const base = file.split('/').pop();
+    ok(!names.includes(base), `opcache kept rewritten ${base}`);
+  }
 } else if (cmd === 'plain') {
   ok(!read(process.argv[3]).includes('data-vi-src'), 'attribute present although support is disabled');
 } else if (cmd === 'same') {

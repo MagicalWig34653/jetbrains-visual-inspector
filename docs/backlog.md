@@ -40,8 +40,9 @@ run shown green, `./scripts/verify.sh --full` green, CI green, `docs/current-sta
 
 ## Next: Phase 3
 
-16. Adapter interface and integration of `php-support/` into the plugin (vanilla PHP first, ADR 0008).
-17. Vue adapter, then Svelte and React; dev servers and HMR; repeated component instances.
+16. ~~Integration of `php-support/` into the plugin~~ done 2026-12-14 (ADR 0011). The adapter interface moves
+    to item 17.
+17. Adapter interface with the Vue adapter, then Svelte and React; dev servers and HMR; repeated component instances.
 18. Chrome and Firefox extension with an authenticated local channel.
 
 ## Later

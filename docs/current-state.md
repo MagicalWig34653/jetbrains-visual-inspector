@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
+Last updated: 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
@@ -185,6 +185,17 @@ Changes after that feedback (verified: `npm test` 224 of 224, `scripts/gradle-do
 shortcuts Ctrl+Alt+Shift+Period (highlight) and Ctrl+Alt+Shift+Comma (next instance) in the default
 and both Mac keymaps (not checked for clashes), status line and notifications for each step. Manual
 test project: `test-fixtures/demo-site` (open as its own project).
+
+## PHP integrated into the plugin (2026-12-14, branch `k7/php-integrieren`)
+
+The plugin bundles the prepend script; Tools > "Copy PHP Server Command for Visual Inspector" hands out the
+`php -S` command (ADR 0011). Fixed: BOM shifted PHP offsets by one, opcache (also a file cache) kept rewritten
+or old code, enabling by ini value never worked. `PhpEndToEndTest` runs that command with a real PHP server and
+checks navigation and highlight for every location against IDE documents; highlighting from `.php` now also
+works without PHP support (WebStorm). Verified in this session: `./gradlew test` and
+`./gradlew test -PtestPhpStorm` 89 of 89, `php-support/tests/check.sh` PASS (host PHP 8.6 and Docker
+`php:8.5-cli`), the Docker test server scenario above returns 32 attributes from five files. **Not verified:**
+the flow by hand in a running PhpStorm (backlog 11). Limits: `docs/php.md`.
 
 ## Next task
 

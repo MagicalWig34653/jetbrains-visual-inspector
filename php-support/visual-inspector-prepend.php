@@ -295,7 +295,7 @@ final class Stream
 (static function (): void {
     $get = static function (string $env, string $ini): string {
         $v = getenv($env);
-        return $v !== false && $v !== '' ? $v : (string)ini_get($ini);
+        return $v !== false && $v !== '' ? $v : (string)get_cfg_var($ini); // ini_get() does not see directives no extension registered
     };
     if ($get('VISUAL_INSPECTOR_DEV', 'visual_inspector.dev') !== '1') {
         return; // disabled by default

@@ -75,6 +75,10 @@ echo "4. file cache: disabled, enabled, disabled"
 DEV=0 start fc-off "${OC[@]}" && fetch index.php "$WORK/fc1.html"
 DEV=1 start fc-on "${OC[@]}" && { fetch index.php "$WORK/fc2.html"; as check "$FIX" "$WORK/fc2.html" "$WORK/outside/outside.php"; }
 DEV=0 start fc-off2 "${OC[@]}" && { fetch index.php "$WORK/fc3.html"; as plain "$WORK/fc3.html"; }
+echo "5. enabled by ini values only"
+ROOT_INI="$FIX"; [[ "$MODE" == docker ]] && ROOT_INI=/app
+DEV="" start ini -d visual_inspector.dev=1 -d "visual_inspector.root=$ROOT_INI" && {
+  fetch index.php "$WORK/ini.html"; as check "$FIX" "$WORK/ini.html" "$WORK/outside/outside.php"; }
 stop
 [[ "$(hash_tree "$FIX")" == "$BEFORE" ]] || fail "fixture files changed"
 if [[ $FAIL -eq 0 ]]; then echo "PASS php-support check"; else echo "FAILED php-support check"; exit 1; fi

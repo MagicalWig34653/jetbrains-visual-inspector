@@ -2,6 +2,7 @@ package io.github.magicalwig34653.visualinspector.action
 
 import com.intellij.lang.html.HTMLLanguage
 import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlTag
 
@@ -10,10 +11,18 @@ object HighlightTarget {
     fun tagOffsetAt(file: PsiFile, caretOffset: Int): Int? {
         // A .php file (PhpStorm) has several views; the HTML view is the markup with PHP blocks as foreign parts.
         // It spans the same text, so its offsets equal the file offsets. Other files use the file itself.
-        val view = file.viewProvider.getPsi(HTMLLanguage.INSTANCE) ?: file
+        // Without PHP support in the IDE (WebStorm) a .php file is plain text: parse its markup ourselves.
+        val view = file.viewProvider.getPsi(HTMLLanguage.INSTANCE)
+            ?: if (file.name.endsWith(".php", ignoreCase = true)) markupOnly(file) else file
         val leaf = view.findElementAt(caretOffset) ?: view.findElementAt((caretOffset - 1).coerceAtLeast(0)) ?: return null
         return PsiTreeUtil.getParentOfType(leaf, XmlTag::class.java, false)?.textRange?.startOffset
     }
+
+    private val PHP_BLOCK = Regex("""<\?.*?(\?>|\z)""", RegexOption.DOT_MATCHES_ALL)
+
+    /** The file's text as HTML, PHP blocks blanked to the same length so that offsets stay file offsets. */
+    private fun markupOnly(file: PsiFile): PsiFile = PsiFileFactory.getInstance(file.project)
+        .createFileFromText("markup.html", HTMLLanguage.INSTANCE, PHP_BLOCK.replace(file.text) { " ".repeat(it.value.length) })!!
 
     /** Instance to emphasize after [current] among [count] (unknown count: just count up from 0). */
     fun nextIndex(current: Int?, count: Int?): Int {
@@ -28,7 +37,7 @@ object HighlightMessages {
     const val NO_TAG = "The caret is not inside an HTML tag that has a source location."
     fun notInPage(rel: String) =
         "The page in the preview has no elements mapped to $rel. For PHP, open a page that includes this file " +
-            "with the prepend script enabled (see docs/php.md)."
+            "with the prepend script enabled (Tools > Copy PHP Server Command for Visual Inspector)."
     fun untrusted() = "The page in the preview is not trusted yet. Use \"Trust this origin\" in the preview."
     fun notServed(rel: String, shown: String?) =
         "The preview is " + (if (shown == null) "not showing a page served by the IDE" else "showing $shown") +

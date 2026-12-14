@@ -23,7 +23,13 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 
     intellijPlatform {
-        webstorm("2026.2.3")
+        // -PtestPhpStorm runs the tests against PhpStorm, whose PHP files have a real HTML view.
+        if (providers.gradleProperty("testPhpStorm").isPresent) {
+            phpstorm("2026.2.3")
+            bundledPlugin("com.jetbrains.php")
+        } else {
+            webstorm("2026.2.3")
+        }
         bundledPlugin("com.intellij.modules.jcef")
         testFramework(TestFrameworkType.Platform)
     }
@@ -54,6 +60,11 @@ tasks.test {
 // Gradle build itself never needs node. The plugin reports a missing bundle at runtime.
 val inspectorDist = rootProject.projectDir.resolve("../browser-extension/dist")
 tasks.processResources {
+    // The PHP prepend script has one source (php-support/); the plugin hands a copy of it to the user.
+    from(rootProject.projectDir.resolve("../php-support")) {
+        include("visual-inspector-prepend.php")
+        into("visualinspector")
+    }
     from(inspectorDist) {
         include("inspector.js")
         into("visualinspector")

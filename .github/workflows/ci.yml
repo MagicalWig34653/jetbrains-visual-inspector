@@ -63,7 +63,12 @@ jobs:
         run: |
           npm ci
           npm run build:inspector -w browser-extension
+      - name: PHP support against a real PHP server
+        working-directory: .
+        run: php -v && php-support/tests/check.sh
       - name: Build and test
         run: ./gradlew build
+      - name: Test against PhpStorm (real PHP file views)
+        run: ./gradlew test -PtestPhpStorm
       - name: Verify plugin compatibility
         run: ./gradlew verifyPlugin

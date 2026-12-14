@@ -1,6 +1,6 @@
 <?php
 /**
- * Visual Inspector, optional dev-only PHP support (spike). Self-contained, no dependencies.
+ * Visual Inspector, optional dev-only PHP support. Self-contained, no dependencies.
  *
  * Use:  php -d auto_prepend_file=/path/to/visual-inspector-prepend.php ...   with  VISUAL_INSPECTOR_DEV=1
  *       (or ini value visual_inspector.dev=1). Without it this file does nothing.
@@ -42,6 +42,7 @@ final class Rewriter
     public static function rewrite(string $src, string $relPath): string
     {
         $self = new self($src, strtr($relPath, ['&' => '&amp;', '"' => '&quot;', '<' => '&lt;', '>' => '&gt;']));
+        $self->curByte = str_starts_with($src, "\xEF\xBB\xBF") ? 3 : 0; // the IDE Document has no BOM
         $out = '';
         $byte = 0;
         foreach (token_get_all($src) as $token) {
@@ -294,7 +295,7 @@ final class Stream
 (static function (): void {
     $get = static function (string $env, string $ini): string {
         $v = getenv($env);
-        return $v !== false && $v !== '' ? $v : (string)ini_get($ini);
+        return $v !== false && $v !== '' ? $v : (string)get_cfg_var($ini); // ini_get() does not see directives no extension registered
     };
     if ($get('VISUAL_INSPECTOR_DEV', 'visual_inspector.dev') !== '1') {
         return; // disabled by default
@@ -305,5 +306,8 @@ final class Stream
         return;
     }
     Stream::$root = rtrim($root, \DIRECTORY_SEPARATOR);
+    // Opcache would keep rewritten code after the setting changes, or serve older code without attributes.
+    // Off for this request only: it neither reads nor writes the cache for files compiled from here on.
+    ini_set('opcache.enable', '0');
     Stream::register();
 })();

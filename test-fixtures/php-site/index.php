@@ -24,6 +24,7 @@
   <?php include 'vendor/lib.php'; ?>
   <?php $o = getenv('VI_OUTSIDE_FILE'); if ($o && is_file($o)) { include $o; } ?>
 </main>
+<?php include 'partials/bom.php'; ?>
 <?php include 'partials/footer.php'; ?>
 </body>
 </html>

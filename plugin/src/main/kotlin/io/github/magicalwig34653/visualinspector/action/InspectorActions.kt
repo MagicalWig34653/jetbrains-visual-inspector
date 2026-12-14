@@ -6,7 +6,9 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.components.service
+import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
@@ -16,7 +18,10 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.psi.PsiDocumentManager
 import io.github.magicalwig34653.visualinspector.bridge.BridgeMessage
+import io.github.magicalwig34653.visualinspector.php.PhpSupport
 import io.github.magicalwig34653.visualinspector.product.ProductGuard
+import java.awt.datatransfer.StringSelection
+import java.nio.file.Path
 
 private const val TOOL_WINDOW_ID = "Visual Inspector"
 
@@ -55,6 +60,27 @@ class OpenPhpPageAction : AnAction(), DumbAware {
         val project = e.project ?: return
         val tw = ToolWindowManager.getInstance(project).getToolWindow(TOOL_WINDOW_ID) ?: return
         tw.show { project.service<PreviewHost>().panel?.focusAddressBar() }
+    }
+}
+
+/** Puts the `php -S` command with the bundled prepend script on the clipboard. Starts no process. */
+class CopyPhpServerCommandAction : AnAction(), DumbAware {
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
+    override fun update(e: AnActionEvent) {
+        e.presentation.isEnabledAndVisible = ProductGuard.isSupportedIde() && e.project?.basePath != null
+    }
+    override fun actionPerformed(e: AnActionEvent) {
+        val project = e.project ?: return
+        val root = project.basePath ?: return
+        val script = PhpSupport.install(Path.of(PathManager.getSystemPath(), "visual-inspector"))
+        CopyPasteManager.getInstance().setContents(StringSelection(PhpSupport.command(script, root)))
+        NotificationGroupManager.getInstance().getNotificationGroup("Visual Inspector")
+            .createNotification(
+                "Visual Inspector",
+                "PHP server command copied. Run it in your web root (development only), then use " +
+                    "\"Open PHP Page in Visual Inspector\".",
+                NotificationType.INFORMATION,
+            ).notify(project)
     }
 }
 

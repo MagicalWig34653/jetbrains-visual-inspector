@@ -22,7 +22,7 @@ for tool in curl node shasum xargs mktemp; do
 done
 
 WORK="$(mktemp -d "$ROOT/php-support/tests/.work.XXXXXX")"; CID=""; PID=""
-cleanup() { [[ -n "$CID" ]] && docker rm -f "$CID" >/dev/null 2>&1; [[ -n "$PID" ]] && kill "$PID" 2>/dev/null; rm -rf "$WORK"; }
+cleanup() { [[ -n "$CID" ]] && docker rm -fv "$CID" >/dev/null 2>&1; [[ -n "$PID" ]] && kill "$PID" 2>/dev/null; rm -rf "$WORK"; }
 trap cleanup EXIT
 mkdir "$WORK/fc" "$WORK/outside"; echo '<section id="outside-block">outside root</section>' > "$WORK/outside/outside.php"
 hash_tree() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0 shasum | shasum); }
@@ -50,7 +50,7 @@ start() {
   fail "$name: server did not start"; return 1
 }
 stop() {
-  [[ -n "$CID" ]] && { docker rm -f "$CID" >/dev/null 2>&1; CID=""; }
+  [[ -n "$CID" ]] && { docker rm -fv "$CID" >/dev/null 2>&1; CID=""; }
   [[ -n "$PID" ]] && { kill "$PID" 2>/dev/null; wait "$PID" 2>/dev/null; PID=""; }
   return 0
 }

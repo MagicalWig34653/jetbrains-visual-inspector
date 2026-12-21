@@ -1,0 +1,5 @@
+{
+  "todoItemLabel": "{\"v\":1,\"type\":\"navigate\",\"path\":\"src/components/TodoItem.vue\",\"offset\":0,\"label\":\"TodoItem: span.label\",\"index\":1,\"count\":3}",
+  "slotContent": "{\"v\":1,\"type\":\"navigate\",\"path\":\"src/App.vue\",\"offset\":0,\"label\":\"App: p.intro\",\"index\":0,\"count\":1}",
+  "panelTitle": "{\"v\":1,\"type\":\"navigate\",\"path\":\"src/components/Panel.vue\",\"offset\":0,\"label\":\"Panel: h1.panel-title\",\"index\":0,\"count\":1}"
+}

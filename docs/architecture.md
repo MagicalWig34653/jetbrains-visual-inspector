@@ -67,7 +67,7 @@ not navigate to a guess.
 | Static HTML (decided, ADR 0008) | Inject location attributes into the served response in memory, never on disk; served by the IDE's built-in web server, otherwise by the plugin | [E] |
 | Static HTML fallback | Structural match against HTML PSI, with explicit ambiguity handling | [P] |
 | Vanilla PHP (prioritized, ADR 0008) | Optional user-added `auto_prepend_file` rewriting static markup of included files in memory; dynamic strings unmappable (feasibility 2.4) | [E] |
-| Vue | Dev-mode component file metadata, Vite inspector plugins | [P] |
+| Vue | Dev-mode component file metadata, component level (ADR 0012) | [V] |
 | Svelte | Dev-mode element location metadata | [P] |
 | React | Dev-mode fiber debug information; changed across React versions | [E] |
 | Twig, Blade | Optional dev-only template instrumentation | [E] |

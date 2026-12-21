@@ -17,3 +17,4 @@ record supersedes them.
 | [0009](0009-phase1-owner-answers.md) | Owner answers after the phase 1 feasibility analysis | Accepted |
 | [0010](0010-external-origin-trust.md) | Trust for external localhost origins | Accepted |
 | [0011](0011-php-support-in-plugin.md) | PHP support ships with the plugin | Accepted |
+| [0012](0012-vue-adapter.md) | Vue adapter, component-level mapping | Accepted |

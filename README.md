@@ -27,14 +27,14 @@ will never modify your code.
 
 | Area | Status |
 | --- | --- |
-| Plugin scaffold with placeholder tool window | Done |
+| Plugin with preview tool window | Done |
 | Build, test and verification tooling | Done |
-| JCEF preview | Not implemented |
-| DOM inspector and highlighting | Not implemented |
-| Browser-to-source and source-to-browser navigation | Not implemented |
-| Browser-IDE bridge | Not implemented |
+| JCEF preview | Done |
+| DOM inspector and highlighting | Done |
+| Browser-to-source and source-to-browser navigation | Done |
+| Browser-IDE bridge | Done (preview window) |
 | Chrome and Firefox extension | Not implemented |
-| Framework adapters | Not implemented |
+| Framework adapters | Vue 3 (Vite dev server, component level, [docs/vue.md](docs/vue.md)) |
 
 Details: [`docs/current-state.md`](docs/current-state.md) and [`docs/roadmap.md`](docs/roadmap.md).
 
@@ -56,7 +56,7 @@ The design is preliminary until the feasibility phase is finished. See
 | --- | --- |
 | `plugin/` | IntelliJ Platform plugin (Kotlin, Gradle) |
 | `browser-extension/` | Browser extension and DOM inspector (TypeScript, scaffold) |
-| `framework-adapters/` | Framework adapters (none yet) |
+| `framework-adapters/` | Framework adapters (`vue/`) |
 | `test-fixtures/` | Sample projects for tests |
 | `docs/` | Architecture, decisions, roadmap, status |
 | `.claude/` | Project-local Claude Code agents, skills and hooks |

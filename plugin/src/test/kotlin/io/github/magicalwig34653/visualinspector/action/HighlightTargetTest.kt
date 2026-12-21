@@ -16,6 +16,12 @@ class HighlightTargetTest : BasePlatformTestCase() {
         assertEquals(html.indexOf("<body"), HighlightTarget.tagOffsetAt(psi, html.indexOf("</body")))
     }
 
+    fun testAnyCaretInAVueComponentMapsToTheComponentFile() {
+        val source = "<template>\n  <li class=\"item\">x</li>\n</template>\n"
+        val psi = myFixture.configureByText("TodoItem.vue", source)
+        assertEquals(0, HighlightTarget.tagOffsetAt(psi, source.indexOf("x<")))
+    }
+
     fun testNextIndexCycles() {
         assertEquals(0, HighlightTarget.nextIndex(null, 3))
         assertEquals(2, HighlightTarget.nextIndex(1, 3))

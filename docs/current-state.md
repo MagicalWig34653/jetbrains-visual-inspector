@@ -9,6 +9,20 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
+## Vue adapter (2026-12-21, ADR 0012, `docs/vue.md`)
+
+Phase 3, first adapter. On a Vue 3 Vite dev server the preview names the component under the pointer, a click
+opens its `.vue` file, and "Highlight" from a `.vue` editor frames every instance. Component level only.
+Interface: `browser-extension/src/inspector/adapter.ts`; adapter: `framework-adapters/vue/`.
+Tests: `framework-adapters/vue/src` (unit), `framework-adapters/vue/e2e` (real Vite, Vue and Chromium,
+`npm run test:e2e`, part of `verify.sh` and CI), `VueMessagesTest` (the E2E messages open the files).
+Run in the local test IDE with screenshots: `docs/research/vue-adapter/`.
+
+Verified 2026-12-22 (macOS arm64): `VI_PHP_IMAGE=none ./scripts/verify.sh --full` green, including the Plugin
+Verifier (PhpStorm 2026.2.3 and WebStorm 2026.3 Compatible). The former macOS failure for WebStorm was the
+undeclared dependency on `com.intellij.xml`. `VI_PHP_IMAGE=none` uses the host PHP: colima does not mount
+worktrees on external volumes, so the PHP container cannot start there.
+
 ## Phase 2 status (2026-12-03)
 
 | Roadmap item | Status | Evidence |
@@ -200,5 +214,5 @@ the flow by hand in a running PhpStorm (backlog 11). Limits: `docs/php.md`.
 ## Next task
 
 Phase 2 remainder, backlog items 11 to 15 (test first, each with a definition of done). The owner
-tries PHP in PhpStorm by hand (`docs/php.md`). Phase 3 starts with the adapter interface and PHP
-integration (backlog 16), then Vue.
+tries PHP in PhpStorm by hand (`docs/php.md`). Phase 3 (backlog 17): the Vue adapter is done; Svelte,
+React, dev server/HMR behaviour and repeated instances in them are open.

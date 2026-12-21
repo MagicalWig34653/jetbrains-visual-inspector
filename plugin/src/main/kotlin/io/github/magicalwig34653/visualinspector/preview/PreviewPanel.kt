@@ -9,6 +9,7 @@ import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.io.FileUtil
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBTextField
 import com.intellij.ui.jcef.JBCefBrowser
@@ -112,7 +113,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                         when {
                             code != null -> "Error: ${code} (${m::class.simpleName})"
                             m is BridgeMessage.Hello -> "Inspector ready"
-                            m is BridgeMessage.Navigate -> "Opened ${m.path} (offset ${m.offset})"
+                            m is BridgeMessage.Navigate -> "Opened ${m.path}" + (m.label?.let { " ($it)" } ?: "")
                             m is BridgeMessage.Unmappable -> "Unmappable: <${m.tag}> has no source location"
                             else -> "Received ${m::class.simpleName}"
                         },
@@ -159,7 +160,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 val pathsSend = pathsQuery.inject("p", "function(r){}", "function(c,m){}")
                 b?.executeJavaScript(
                     "window.__viSend=function(msg){$send};window.__viSend.mode=function(on){$modeSend};" +
-                        "window.__viSend.paths=function(p){$pathsSend};" + InspectorBundle.bootstrap(bundle) + COLLECT_PATHS,
+                        "window.__viSend.paths=function(p){$pathsSend};" + InspectorBundle.bootstrap(bundle, projectRoots()),
                     frame.url, 0,
                 )
             }
@@ -242,6 +243,13 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         setStatus(if (on) "Inspect mode on" else "Inspect mode off")
     }
 
+    /** The project directory as opened and with symlinks resolved; a dev server may report either. */
+    private fun projectRoots(): List<String> {
+        val base = project.guessProjectDir()?.toNioPath() ?: return emptyList()
+        val real = try { base.toRealPath() } catch (e: java.io.IOException) { base }
+        return listOf(base, real).map { FileUtil.toSystemIndependentName(it.toString()) }.distinct()
+    }
+
     /** `/projectName/rel/path.html` of the page URL to a project-relative path, or null. */
     private fun relativePathOf(url: String?): String? = try {
         val path = URI(url ?: return null).path ?: return null
@@ -304,13 +312,6 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
     private fun setStatus(text: String) {
         ApplicationManager.getApplication().invokeLater({ if (!disposed) status.text = text }, ModalityState.any())
-    }
-
-    private companion object {
-        /** Host script (not page protocol): reports which files own elements in the page, to match editor files. */
-        const val COLLECT_PATHS = ";(function(){try{var s=Object.create(null),n=document.querySelectorAll('[data-vi-src]');" +
-            "for(var i=0;i<n.length&&i<20000;i++){var v=n[i].getAttribute('data-vi-src')||'',k=v.lastIndexOf(':');if(k>0)s[v.slice(0,k)]=1;}" +
-            "window.__viSend.paths(JSON.stringify(Object.keys(s).slice(0,200)));}catch(e){}})();"
     }
 
     override fun dispose() {

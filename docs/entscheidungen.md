@@ -10,3 +10,7 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 | 2026-12-14 | PHP-Offsets kommen von der Platte, ungespeicherte Änderungen sind eine dokumentierte Grenze (ADR 0011) | Sonst neuer Kanal Server → IDE oder Schreiben von Dateien |
 | 2026-12-14 | Skript schaltet opcache je Anfrage ab (ADR 0011) | Sonst hält opcache umgeschriebenen oder alten Code |
 | 2026-12-14 | Adapter-Schnittstelle erst mit dem Vue-Adapter (ADR 0011) | Bei nur einem Adapter nichts zu abstrahieren |
+| 2026-12-21 | Vue-Adapter liest die Dev-Angaben von Vue (`__vnode.ctx`, `__file`); kein Vite-Plugin im Nutzerprojekt (ADR 0012) | Nichts im Projekt des Nutzers ändern |
+| 2026-12-21 | Vue wird auf Komponentenebene zugeordnet (Datei, Offset 0), nicht auf Template-Zeilen (ADR 0012) | Mehr gibt der Dev-Build nicht her; nie raten |
+| 2026-12-21 | Adapter-Schnittstelle: `browser-extension/src/inspector/adapter.ts`; `data-vi-src` hat Vorrang | Eine gemeinsame Oberfläche, Adapter nur fürs Zuordnen |
+| 2026-12-22 | `plugin.xml` nennt `com.intellij.xml` als optionale Abhängigkeit, nicht den Alias `com.intellij.modules.xml` | Nur so ist der Verifier auf dem Mac und in PhpStorm 2026.2 grün |

@@ -3,8 +3,9 @@
  * in a closed shadow root. The only entry point is `startInspector(transport)`.
  */
 import { buildHello } from "../protocol.ts";
-import { buildSelection, findMapped, instancesOf, interpretIdeMessage, SRC_ATTRIBUTE } from "./core.ts";
+import { buildSelection, findMapped, instancesOf, interpretIdeMessage, resolve, SRC_ATTRIBUTE } from "./core.ts";
 import type { Location } from "./core.ts";
+import type { FrameworkAdapter } from "./adapter.ts";
 
 /** Supplied by the host (for example a function wrapping JCEF's query object). Never taken from the page. */
 export interface Transport {
@@ -19,22 +20,25 @@ export interface Transport {
 export interface InspectorHandle {
   setInspectMode(on: boolean): void;
   isInspectMode(): boolean;
+  /** Project-relative files that own elements on the page, so the host can match editor files. */
+  paths(): string[];
   /** Feeds a raw IDE message (validated here). */
   receive(raw: string): void;
   dispose(): void;
 }
 
 const MAX_BOXES = 200;
+const MAX_SCANNED = 20000;
 const STYLE = `
 :host { all: initial; }
 .root { position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: none; z-index: 2147483647; }
 .box { position: absolute; box-sizing: border-box; pointer-events: none; border: 2px solid #3d7eff; background: rgba(61,126,255,.18); }
 .box.hl { border-color: #ff8a1f; background: rgba(255,138,31,.2); }
 .box.em { border-width: 3px; background: rgba(255,138,31,.35); }
-.tip { position: absolute; pointer-events: none; font: 12px/1.3 ui-monospace, monospace; color: #fff; background: #1e1f22; padding: 3px 6px; border-radius: 3px; white-space: nowrap; max-width: 80vw; overflow: hidden; text-overflow: ellipsis; }
+.tip { position: absolute; z-index: 1; pointer-events: none; font: 12px/1.3 ui-monospace, monospace; color: #fff; background: #1e1f22; padding: 3px 6px; border-radius: 3px; white-space: nowrap; max-width: 80vw; overflow: hidden; text-overflow: ellipsis; }
 `;
 
-export function startInspector(transport: Transport): InspectorHandle {
+export function startInspector(transport: Transport, adapters: readonly FrameworkAdapter[] = []): InspectorHandle {
   const doc = document;
   const win = window;
   let inspect = false;
@@ -59,8 +63,9 @@ export function startInspector(transport: Transport): InspectorHandle {
   shadow.append(style, root);
   const hlBoxes: HTMLElement[] = [];
 
-  const mapped = (el: Element) => findMapped(el);
-  const allMapped = () => doc.querySelectorAll(`[${SRC_ATTRIBUTE}]`);
+  const mapped = (el: Element) => findMapped(el, adapters);
+  // Adapters read element state no selector can express, so with them every element is a candidate.
+  const allMapped = () => doc.querySelectorAll(adapters.length ? "*" : `[${SRC_ATTRIBUTE}]`);
 
   function place(box: HTMLElement, el: Element): void {
     const r = el.getBoundingClientRect();
@@ -83,8 +88,9 @@ export function startInspector(transport: Transport): InspectorHandle {
     if (disposed || !inspect || !el || !el.isConnected) return hideHover();
     const m = mapped(el);
     place(hoverBox, el);
+    const where = m?.component ? `<${m.component}>  ${m.location.path}` : `${m?.location.path}:${m?.location.offset}`;
     tip.textContent = m
-      ? `${el.tagName.toLowerCase()}  ${m.location.path}:${m.location.offset}${m.element === el ? "" : "  (ancestor)"}`
+      ? `${el.tagName.toLowerCase()}  ${where}${m.element === el ? "" : "  (ancestor)"}`
       : `${el.tagName.toLowerCase()}  (no source location)`;
     tip.style.display = "block";
     const r = el.getBoundingClientRect();
@@ -116,7 +122,7 @@ export function startInspector(transport: Transport): InspectorHandle {
     event.stopPropagation();
     const el = targetOf(event);
     if (!el) return;
-    const message = buildSelection(el, () => allMapped() as Iterable<Element>);
+    const message = buildSelection(el, () => allMapped() as Iterable<Element>, adapters);
     if (message) safeSend(message);
   }
 
@@ -135,7 +141,7 @@ export function startInspector(transport: Transport): InspectorHandle {
 
   function highlight(location: Location, index?: number): void {
     clearHighlights();
-    const found = instancesOf(allMapped() as Iterable<Element>, location).slice(0, MAX_BOXES);
+    const found = instancesOf(allMapped() as Iterable<Element>, location, adapters).slice(0, MAX_BOXES);
     const emphasized = index !== undefined && index < found.length ? index : -1;
     found.forEach((el, i) => {
       const box = doc.createElement("div");
@@ -152,6 +158,17 @@ export function startInspector(transport: Transport): InspectorHandle {
     const action = interpretIdeMessage(raw);
     if (action.kind === "clear") clearHighlights();
     else if (action.kind === "highlight") highlight(action.location, action.index);
+  }
+
+  function paths(): string[] {
+    const found = new Set<string>();
+    let scanned = 0;
+    for (const el of allMapped() as Iterable<Element>) {
+      if (++scanned > MAX_SCANNED) break;
+      const match = resolve(el, adapters);
+      if (match) found.add(match.location.path);
+    }
+    return [...found];
   }
 
   function setInspectMode(on: boolean): void {
@@ -193,5 +210,5 @@ export function startInspector(transport: Transport): InspectorHandle {
   const hello = buildHello();
   if (hello) safeSend(hello);
 
-  return { setInspectMode, isInspectMode: () => inspect, receive, dispose };
+  return { setInspectMode, isInspectMode: () => inspect, paths, receive, dispose };
 }

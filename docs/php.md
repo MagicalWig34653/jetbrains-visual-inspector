@@ -48,7 +48,7 @@ docker run --rm -p 8000:8000 -v "$PWD":/app:ro -w /app/test-fixtures/php-site \
 
 ## 3. Use in the IDE
 
-1. Run "Open PHP Page in Visual Inspector" (Tools menu or editor context menu), type the page URL, press Enter.
+1. Run "Open Local Server Page in Visual Inspector" (Tools menu or editor context menu), type the page URL, press Enter.
 2. The page loads without the inspector. Press "Trust this origin" and confirm once; the page reloads with
    the overlay. Trust is per exact `scheme://host:port`, stored per project, and revocable with the same
    button. The plugin never starts servers.

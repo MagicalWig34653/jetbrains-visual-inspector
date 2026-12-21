@@ -22,10 +22,8 @@ run shown green, `./scripts/verify.sh --full` green, CI green, `docs/current-sta
     all from `ToolWindowFactory` defaults). Test first: a Verifier check that expects zero such
     findings (extend `verifyPlugin` assertions or a script over its report). Acceptance: zero findings
     on PhpStorm 2026.2.3 and WebStorm 2026.3.
-12a. **Local `verifyPlugin` fails for WebStorm 2026.3 on macOS arm64** (unresolved `com.intellij.xml`
-    classes, see `current-state.md`); CI on Linux passes. Test first: the failing `./scripts/verify.sh --full`
-    is the red test. Acceptance: it is green locally, or the limitation is documented in
-    `docs/development.md` with the Docker route working (free the Docker disk first).
+12a. ~~Local `verifyPlugin` fails for WebStorm 2026.3 on macOS~~ fixed 2026-12-22: `plugin.xml` declares the
+    XML plugin (`com.intellij.xml`, optional) whose classes the plugin uses.
 13. **Headless test for the JCEF bridge transport** (`PreviewPanel`, `IdeBridgeSupport`). Test first:
     a platform test with `JBCefApp.isSupported()` guard that sends a navigate message through the
     real `JBCefJSQuery`. Acceptance: round trip runs in CI or is skipped with a stated reason;
@@ -42,7 +40,7 @@ run shown green, `./scripts/verify.sh --full` green, CI green, `docs/current-sta
 
 16. ~~Integration of `php-support/` into the plugin~~ done 2026-12-14 (ADR 0011). The adapter interface moves
     to item 17.
-17. Adapter interface with the Vue adapter, then Svelte and React; dev servers and HMR; repeated component instances.
+17. ~~Adapter interface with the Vue adapter~~ done 2026-12-21 (ADR 0012). Then Svelte and React; dev servers and HMR; repeated component instances.
 18. Chrome and Firefox extension with an authenticated local channel.
 
 ## Later

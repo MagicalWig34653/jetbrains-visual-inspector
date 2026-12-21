@@ -9,6 +9,9 @@
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.jcef</depends>
+    <!-- HTML/XML PSI (highlight from the editor). WebStorm 2026.3 ships it as its own plugin, PhpStorm 2026.2 inside the
+         platform, so the dependency is optional. The plugin ID resolves on every IDE layout, the module alias does not. -->
+    <depends optional="true" config-file="visualinspector-xml.xml">com.intellij.xml</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id="Visual Inspector"
@@ -26,9 +29,9 @@
             <action id="VisualInspector.OpenInInspector"
                     class="io.github.magicalwig34653.visualinspector.action.OpenInInspectorAction"
                     text="Open Current HTML File in Visual Inspector"/>
-            <action id="VisualInspector.OpenPhpPage"
-                    class="io.github.magicalwig34653.visualinspector.action.OpenPhpPageAction"
-                    text="Open PHP Page in Visual Inspector">
+            <action id="VisualInspector.OpenServerPage"
+                    class="io.github.magicalwig34653.visualinspector.action.OpenServerPageAction"
+                    text="Open Local Server Page in Visual Inspector">
                 <add-to-group group-id="ToolsMenu" anchor="last"/>
             </action>
             <action id="VisualInspector.CopyPhpServerCommand"

@@ -10,6 +10,7 @@ import {
   parseSrcAttribute,
   LIMITS,
 } from "../protocol.ts";
+import type { FrameworkAdapter, SourceMatch } from "./adapter.ts";
 
 export const SRC_ATTRIBUTE = "data-vi-src";
 
@@ -41,13 +42,28 @@ export function locationOf(element: ElementLike): Location | null {
   return value === null ? null : parseSrcAttribute(value);
 }
 
+/** Location of one element: its own attribute first, else the first adapter that knows a valid one. */
+export function resolve(element: ElementLike, adapters: readonly FrameworkAdapter[] = []): SourceMatch | null {
+  const own = locationOf(element);
+  if (own) return { location: own };
+  for (const adapter of adapters) {
+    const match = adapter.locate(element);
+    // The same rules as for attributes, so a page cannot smuggle in another kind of path.
+    if (match && parseSrcAttribute(`${match.location.path}:${match.location.offset}`)) return match;
+  }
+  return null;
+}
+
 /** The element itself or its nearest ancestor with a valid location. */
-export function findMapped<E extends ElementLike>(start: E): Mapped<E> | null {
+export function findMapped<E extends ElementLike>(
+  start: E,
+  adapters: readonly FrameworkAdapter[] = [],
+): (Mapped<E> & SourceMatch) | null {
   let current: ElementLike | null = start;
   // Depth cap protects against pathological or cyclic parent chains.
   for (let depth = 0; current && depth < 10000; depth++) {
-    const location = locationOf(current);
-    if (location) return { element: current as E, location };
+    const match = resolve(current, adapters);
+    if (match) return { ...match, element: current as E };
     current = current.parentElement;
   }
   return null;
@@ -57,12 +73,31 @@ export function sameLocation(a: Location, b: Location): boolean {
   return a.path === b.path && a.offset === b.offset;
 }
 
-/** Elements (from `candidates`, in document order) whose location equals `location`. */
-export function instancesOf<E extends ElementLike>(candidates: Iterable<E>, location: Location): E[] {
+/** True if an ancestor belongs to the same rendered instance. */
+function isInside(element: ElementLike, instance: object, adapters: readonly FrameworkAdapter[]): boolean {
+  let current = element.parentElement;
+  for (let depth = 0; current && depth < 10000; depth++) {
+    if (resolve(current, adapters)?.instance === instance) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
+
+/**
+ * Elements (from `candidates`, in document order) whose location equals `location`. Where an adapter
+ * knows the instance, only its outermost elements count.
+ */
+export function instancesOf<E extends ElementLike>(
+  candidates: Iterable<E>,
+  location: Location,
+  adapters: readonly FrameworkAdapter[] = [],
+): E[] {
   const result: E[] = [];
   for (const candidate of candidates) {
-    const other = locationOf(candidate);
-    if (other && sameLocation(other, location)) result.push(candidate);
+    const match = resolve(candidate, adapters);
+    if (!match || !sameLocation(match.location, location)) continue;
+    if (match.instance && isInside(candidate, match.instance, adapters)) continue;
+    result.push(candidate);
   }
   return result;
 }
@@ -101,18 +136,24 @@ function tagOf(element: ElementLike): string | undefined {
 export function buildSelection<E extends ElementLike>(
   target: E,
   allElements: () => Iterable<E>,
+  adapters: readonly FrameworkAdapter[] = [],
 ): string | null {
-  const own = locationOf(target);
+  const own = resolve(target, adapters);
   if (own) {
-    const position = instancePosition(target, instancesOf(allElements(), own));
-    const label = labelOf(target);
-    const body = { ...own, ...(label ? { label } : {}), ...(position ?? {}) };
-    return buildNavigate(body) ?? buildNavigate({ ...own });
+    const instances = instancesOf(allElements(), own.location, adapters);
+    const root = own.instance
+      ? instances.find((candidate) => resolve(candidate, adapters)?.instance === own.instance)
+      : target;
+    const position = root ? instancePosition(root, instances) : null;
+    const tagLabel = labelOf(target);
+    const label = own.component && tagLabel ? `${own.component}: ${tagLabel}` : tagLabel;
+    const body = { ...own.location, ...(label ? { label } : {}), ...(position ?? {}) };
+    return buildNavigate(body) ?? buildNavigate({ ...own.location });
   }
   const tag = tagOf(target);
   if (!tag) return null;
   const label = labelOf(target);
-  const ancestor = target.parentElement ? findMapped(target.parentElement) : null;
+  const ancestor = target.parentElement ? findMapped(target.parentElement, adapters) : null;
   const ancestorLabel = ancestor ? labelOf(ancestor.element) : undefined;
   const body = {
     tag,

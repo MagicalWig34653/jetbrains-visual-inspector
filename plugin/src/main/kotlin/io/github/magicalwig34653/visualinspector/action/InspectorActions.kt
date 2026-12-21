@@ -26,7 +26,7 @@ import java.nio.file.Path
 private const val TOOL_WINDOW_ID = "Visual Inspector"
 
 private fun VirtualFile.isHtml() = extension?.lowercase() in setOf("html", "htm")
-private fun VirtualFile.isMarkup() = isHtml() || extension?.lowercase() == "php"
+private fun VirtualFile.isMarkup() = isHtml() || extension?.lowercase() in setOf("php", "vue")
 private fun Project.relativePathOf(file: VirtualFile): String? =
     guessProjectDir()?.let { VfsUtilCore.getRelativePath(file, it) }
 
@@ -50,8 +50,8 @@ class OpenInInspectorAction : InspectorAction() {
     }
 }
 
-/** Focuses the preview's address bar so the user can type the URL of a PHP page. Starts no process. */
-class OpenPhpPageAction : AnAction(), DumbAware {
+/** Focuses the preview's address bar so the user can type the URL of a PHP or dev server page. Starts no process. */
+class OpenServerPageAction : AnAction(), DumbAware {
     override fun getActionUpdateThread() = ActionUpdateThread.BGT
     override fun update(e: AnActionEvent) {
         e.presentation.isEnabledAndVisible = ProductGuard.isSupportedIde() && e.project != null
@@ -78,7 +78,7 @@ class CopyPhpServerCommandAction : AnAction(), DumbAware {
             .createNotification(
                 "Visual Inspector",
                 "PHP server command copied. Run it in your web root (development only), then use " +
-                    "\"Open PHP Page in Visual Inspector\".",
+                    "\"Open Local Server Page in Visual Inspector\".",
                 NotificationType.INFORMATION,
             ).notify(project)
     }
@@ -123,5 +123,7 @@ private fun highlight(e: AnActionEvent, next: Boolean) {
     val msg = BridgeMessage.Highlight(rel, offset, index, null)
     host.lastHighlight = msg
     panel.sendToPage(msg)
-    panel.showStatus("Highlight sent: $rel:$offset" + (index?.let { " (instance ${it + 1})" } ?: ""))
+    // A Vue component is addressed as a whole file; its offset 0 would only be noise.
+    val target = if (file.extension?.lowercase() == "vue") rel else "$rel:$offset"
+    panel.showStatus("Highlight sent: $target" + (index?.let { " (instance ${it + 1})" } ?: ""))
 }

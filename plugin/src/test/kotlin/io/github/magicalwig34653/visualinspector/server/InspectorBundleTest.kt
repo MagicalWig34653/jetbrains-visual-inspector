@@ -33,4 +33,15 @@ class InspectorBundleTest {
         val tricky = "var s='\$bundle \${x} \"\"\"';"
         assertTrue(InspectorBundle.bootstrap(tricky).contains(tricky))
     }
+
+    @Test fun passesTheProjectRootsToTheInspectorAsDataOnly() {
+        val started = InspectorBundle.bootstrap(marker, listOf("/home/dev/shop", "/tmp/a\"b"))
+        assertTrue(started.contains("""},["/home/dev/shop","/tmp/a\"b"]);"""))
+    }
+
+    @Test fun reportsTheFilesOnThePageAgainWhenThePageChanges() {
+        assertTrue(script.contains("window.__viSend.paths("))
+        assertTrue(script.contains("h.paths()"))
+        assertTrue(script.contains("MutationObserver"))
+    }
 }

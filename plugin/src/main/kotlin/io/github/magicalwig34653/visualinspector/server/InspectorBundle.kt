@@ -1,5 +1,7 @@
 package io.github.magicalwig34653.visualinspector.server
 
+import com.google.gson.GsonBuilder
+
 /** The built inspector script (`browser-extension/dist/inspector.js`), packaged as a plugin resource. */
 object InspectorBundle {
     const val RESOURCE = "/visualinspector/inspector.js"
@@ -12,8 +14,10 @@ object InspectorBundle {
     }
 
     /** Page bootstrap: the bundle, then a transport bound to `window.__viSend` (JCEF query, set up by the host).
-     * Inspect mode starts ON; `window.__viReceive.mode(bool)` is the host's toggle (a property, not a new global). */
-    fun bootstrap(bundle: String): String = """
+     * Inspect mode starts ON; `window.__viReceive.mode(bool)` is the host's toggle (a property, not a new global).
+     * [projectRoots] lets framework adapters turn absolute component paths into project-relative ones. The host
+     * also learns which files own elements in the page (to match editor files), again whenever the page changes. */
+    fun bootstrap(bundle: String, projectRoots: List<String> = emptyList()): String = """
 (function(){
 if(window.__viStarted)return;
 $bundle
@@ -25,9 +29,13 @@ var h=window.startInspector({
   send:function(m){try{window.__viSend(m);}catch(e){}},
   subscribe:function(r){recv=r;return function(){recv=null;};},
   modeChanged:function(o){try{window.__viSend.mode(o?'1':'0');}catch(e){}}
-});
+},${GsonBuilder().disableHtmlEscaping().create().toJson(projectRoots)});
 window.__viReceive.mode=function(o){h.setInspectMode(!!o);};
 h.setInspectMode(true);
+var sent='',due=0;
+function report(){due=0;try{var p=JSON.stringify(h.paths().slice(0,200));if(p!==sent){sent=p;window.__viSend.paths(p);}}catch(e){}}
+new MutationObserver(function(){if(!due)due=setTimeout(report,1000);}).observe(document.documentElement,{childList:true,subtree:true});
+report();
 })();
 """
 }

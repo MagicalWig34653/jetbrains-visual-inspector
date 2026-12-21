@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSelection, findMapped, instancePosition, instancesOf, interpretIdeMessage, labelOf, locationOf } from "./core.ts";
+import { buildSelection, findMapped, instancePosition, instancesOf, interpretIdeMessage, labelOf, locationOf, resolve } from "./core.ts";
+import type { FrameworkAdapter } from "./adapter.ts";
 import type { ElementLike } from "./core.ts";
 import { buildClear, buildHighlight, parsePageMessage } from "../protocol.ts";
 
@@ -115,4 +116,54 @@ test("interpretIdeMessage accepts valid highlight and clear, drops everything el
   ]) {
     assert.deepEqual(interpretIdeMessage(bad), { kind: "ignore" }, String(bad));
   }
+});
+
+// Framework adapters: a second source of truth for elements without a data-vi-src attribute.
+const appInstance = {};
+const itemOne = {};
+const itemTwo = {};
+function adapterTree() {
+  const make = (tag: string, instance: object | null, parent: ElementLike | null): ElementLike & { owner: object | null } => ({
+    tagName: tag.toUpperCase(), parentElement: parent, owner: instance, getAttribute: () => null,
+  });
+  const main = make("main", appInstance, null);
+  const li1 = make("li", itemOne, main);
+  const span1 = make("span", itemOne, li1);
+  const li2 = make("li", itemTwo, main);
+  const span2 = make("span", itemTwo, li2);
+  return { main, li1, span1, li2, span2, all: [main, li1, span1, li2, span2] };
+}
+const fakeAdapter: FrameworkAdapter = {
+  locate(el) {
+    const owner = (el as ElementLike & { owner: object | null }).owner;
+    if (!owner) return null;
+    return owner === appInstance
+      ? { location: { path: "App.vue", offset: 0 }, component: "App", instance: owner }
+      : { location: { path: "Item.vue", offset: 0 }, component: "Item", instance: owner };
+  },
+};
+
+test("adapter: an instance is counted once, by its outermost element", () => {
+  const t = adapterTree();
+  assert.deepEqual(instancesOf(t.all, { path: "Item.vue", offset: 0 }, [fakeAdapter]), [t.li1, t.li2]);
+});
+
+test("adapter: selecting an inner element reports its component instance and name", () => {
+  const t = adapterTree();
+  assert.equal(
+    buildSelection(t.span2, () => t.all, [fakeAdapter]),
+    '{"v":1,"type":"navigate","path":"Item.vue","offset":0,"label":"Item: span","index":1,"count":2}',
+  );
+});
+
+test("adapter: a data-vi-src attribute wins over the adapter", () => {
+  const el: ElementLike = { tagName: "DIV", parentElement: null, getAttribute: (n) => (n === "data-vi-src" ? "a.html:3" : null) };
+  const match = resolve(el, [{ locate: () => ({ location: { path: "B.vue", offset: 0 }, component: "B", instance: {} }) }]);
+  assert.deepEqual(match?.location, { path: "a.html", offset: 3 });
+});
+
+test("adapter: an invalid path from the page is not reported as a location", () => {
+  const el: ElementLike = { tagName: "DIV", parentElement: null, getAttribute: () => null };
+  const bad: FrameworkAdapter = { locate: () => ({ location: { path: "../x.vue", offset: 0 }, component: "X", instance: {} }) };
+  assert.equal(buildSelection(el, () => [el], [bad]), '{"v":1,"type":"unmappable","tag":"div","label":"div"}');
 });

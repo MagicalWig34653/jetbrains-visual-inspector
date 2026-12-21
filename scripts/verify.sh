@@ -55,6 +55,9 @@ npm --silent test
 step "Inspector bundle (packaged into the plugin)"
 npm run --silent build:inspector -w browser-extension
 
+step "End-to-end tests (Vue app in a real browser)"
+npm run --silent test:e2e
+
 step "PHP support spike check (skips without Docker or php)"
 php-support/tests/check.sh
 

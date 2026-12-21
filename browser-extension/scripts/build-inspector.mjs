@@ -7,7 +7,12 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const src = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
-const files = ["protocol.ts", "inspector/core.ts", "inspector/inspector.ts"];
+const files = [
+  "protocol.ts",
+  "inspector/core.ts",
+  "inspector/inspector.ts",
+  "../../framework-adapters/vue/src/vue-adapter.ts",
+];
 
 export function buildInspector() {
   const parts = files.map((file) => {
@@ -17,7 +22,10 @@ export function buildInspector() {
       .replace(/^export\s+(?=const|function|class|let)/gm, "")
       .replace(/^export\s*\{[^}]*\};?\s*$/gm, "");
   });
-  return `(function () {\n"use strict";\n${parts.join("\n")}\nwindow.startInspector = startInspector;\n})();\n`;
+  // The host passes the project roots; adapters turn absolute component paths into project-relative ones.
+  const start =
+    "window.startInspector = (transport, projectRoots = []) => startInspector(transport, [createVueAdapter(projectRoots)]);";
+  return `(function () {\n"use strict";\n${parts.join("\n")}\n${start}\n})();\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

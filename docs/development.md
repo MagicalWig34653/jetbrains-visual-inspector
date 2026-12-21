@@ -47,6 +47,7 @@ npm ci                        # install TypeScript dependencies
 
 npm run typecheck
 npm test
+npm run test:e2e   # Vue app in a real browser: Google Chrome, Playwright's Chromium or CHROME_PATH
 npm run test:hooks            # tests for the Claude Code hooks
 npm run check:repo            # agent setup and required documents
 npm run check:secrets         # secret scan over tracked files

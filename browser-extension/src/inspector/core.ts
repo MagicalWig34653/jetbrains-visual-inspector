@@ -102,6 +102,24 @@ export function instancesOf<E extends ElementLike>(
   return result;
 }
 
+/**
+ * Splits `elements` into rendered instances, in order of their first element. A component with
+ * several root elements is one instance; elements without a known instance stay on their own.
+ */
+export function groupInstances<E extends ElementLike>(
+  elements: Iterable<E>,
+  adapters: readonly FrameworkAdapter[] = [],
+): E[][] {
+  const groups = new Map<object, E[]>();
+  for (const element of elements) {
+    const key = resolve(element, adapters)?.instance ?? element;
+    const group = groups.get(key);
+    if (group) group.push(element);
+    else groups.set(key, [element]);
+  }
+  return [...groups.values()];
+}
+
 /** Instance index and count of `element` among `instances`, or null if it is not listed or too many. */
 export function instancePosition<E>(element: E, instances: readonly E[]): { index: number; count: number } | null {
   const index = instances.indexOf(element);
@@ -140,11 +158,11 @@ export function buildSelection<E extends ElementLike>(
 ): string | null {
   const own = resolve(target, adapters);
   if (own) {
-    const instances = instancesOf(allElements(), own.location, adapters);
-    const root = own.instance
-      ? instances.find((candidate) => resolve(candidate, adapters)?.instance === own.instance)
-      : target;
-    const position = root ? instancePosition(root, instances) : null;
+    const instances = groupInstances(instancesOf(allElements(), own.location, adapters), adapters);
+    const group = instances.find((roots) =>
+      own.instance ? resolve(roots[0]!, adapters)?.instance === own.instance : roots[0] === target,
+    );
+    const position = group ? instancePosition(group, instances) : null;
     const tagLabel = labelOf(target);
     const label = own.component && tagLabel ? `${own.component}: ${tagLabel}` : tagLabel;
     const body = { ...own.location, ...(label ? { label } : {}), ...(position ?? {}) };

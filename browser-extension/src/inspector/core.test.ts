@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSelection, findMapped, instancePosition, instancesOf, interpretIdeMessage, labelOf, locationOf, resolve } from "./core.ts";
+import { buildSelection, findMapped, groupInstances, instancePosition, instancesOf, interpretIdeMessage, labelOf, locationOf, resolve } from "./core.ts";
 import type { FrameworkAdapter } from "./adapter.ts";
 import type { ElementLike } from "./core.ts";
 import { buildClear, buildHighlight, parsePageMessage } from "../protocol.ts";
@@ -166,4 +166,25 @@ test("adapter: an invalid path from the page is not reported as a location", () 
   const el: ElementLike = { tagName: "DIV", parentElement: null, getAttribute: () => null };
   const bad: FrameworkAdapter = { locate: () => ({ location: { path: "../x.vue", offset: 0 }, component: "X", instance: {} }) };
   assert.equal(buildSelection(el, () => [el], [bad]), '{"v":1,"type":"unmappable","tag":"div","label":"div"}');
+});
+
+// A component with several root elements (a Vue fragment) is still one instance.
+test("adapter: several root elements of one instance count once", () => {
+  const t = adapterTree();
+  const second = { ...t.li1, tagName: "ASIDE", parentElement: t.main };
+  const all = [...t.all, second];
+  assert.equal(
+    buildSelection(second, () => all, [fakeAdapter]),
+    '{"v":1,"type":"navigate","path":"Item.vue","offset":0,"label":"Item: aside","index":0,"count":2}',
+  );
+});
+
+test("adapter: roots are grouped by instance, in document order", () => {
+  const t = adapterTree();
+  const second = { ...t.li1, tagName: "ASIDE", parentElement: t.main };
+  const all = [...t.all, second];
+  assert.deepEqual(groupInstances(instancesOf(all, { path: "Item.vue", offset: 0 }, [fakeAdapter]), [fakeAdapter]), [
+    [t.li1, second],
+    [t.li2],
+  ]);
 });

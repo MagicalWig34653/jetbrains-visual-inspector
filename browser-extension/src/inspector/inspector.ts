@@ -3,7 +3,7 @@
  * in a closed shadow root. The only entry point is `startInspector(transport)`.
  */
 import { buildHello } from "../protocol.ts";
-import { buildSelection, findMapped, instancesOf, interpretIdeMessage, resolve, SRC_ATTRIBUTE } from "./core.ts";
+import { buildSelection, findMapped, groupInstances, instancesOf, interpretIdeMessage, resolve, SRC_ATTRIBUTE } from "./core.ts";
 import type { Location } from "./core.ts";
 import type { FrameworkAdapter } from "./adapter.ts";
 
@@ -141,16 +141,17 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
 
   function highlight(location: Location, index?: number): void {
     clearHighlights();
-    const found = instancesOf(allMapped() as Iterable<Element>, location, adapters).slice(0, MAX_BOXES);
+    const found = groupInstances(instancesOf(allMapped() as Iterable<Element>, location, adapters), adapters);
     const emphasized = index !== undefined && index < found.length ? index : -1;
-    found.forEach((el, i) => {
+    const boxes = found.flatMap((roots, i) => roots.map((el) => ({ el, emphasized: i === emphasized })));
+    for (const entry of boxes.slice(0, MAX_BOXES)) {
       const box = doc.createElement("div");
-      box.className = i === emphasized ? "box hl em" : "box hl";
-      place(box, el);
+      box.className = entry.emphasized ? "box hl em" : "box hl";
+      place(box, entry.el);
       root.append(box);
       hlBoxes.push(box);
-    });
-    if (emphasized >= 0) found[emphasized]?.scrollIntoView({ block: "center", inline: "nearest" });
+    }
+    if (emphasized >= 0) found[emphasized]?.[0]?.scrollIntoView({ block: "center", inline: "nearest" });
   }
 
   function receive(raw: string): void {

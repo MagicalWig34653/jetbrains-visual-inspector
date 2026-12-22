@@ -14,6 +14,8 @@ responses (ADR 0004). ADR 0011 postponed the adapter interface until this second
 - The Vue adapter (`framework-adapters/vue/`) reads `el.__vnode.ctx` (the component whose template wrote the
   element, also for slot content), falling back to `__vueParentComponent`, and the `__file` the Vite plugin records.
 - Nothing is added to the user's project (no Vite inspector plugin).
+- One instance is one component instance, not one root element: instances are grouped by the Vue
+  instance, so fragments and teleported roots count and highlight together.
 - The host passes the project roots to the page; only `.vue` files below them, outside `node_modules`, are
   mapped, and the IDE validates the path again.
 

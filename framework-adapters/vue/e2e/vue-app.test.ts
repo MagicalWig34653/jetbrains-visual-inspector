@@ -40,6 +40,11 @@ before(async () => {
   });
   await page.goto(server.resolvedUrls!.local[0]!);
   await page.waitForSelector("li.item");
+  await start();
+});
+
+/** Injects the built inspector into the loaded page, as the plugin does. */
+async function start(): Promise<void> {
   await page.addScriptTag({ content: buildInspector() as string });
   await page.evaluate((root) => {
     const w = window as any;
@@ -50,7 +55,7 @@ before(async () => {
     );
     w.inspector.setInspectMode(true);
   }, fixture);
-});
+}
 
 after(async () => {
   await browser?.close();
@@ -62,12 +67,12 @@ async function clicked(selector: string): Promise<string> {
   await page.click(selector);
   return page.evaluate(() => (window as any).sent[0] as string);
 }
-const boxes = () => page.evaluate(() => {
+const boxes = (selector = ".box.hl") => page.evaluate((wanted) => {
   for (const el of document.documentElement.children) {
-    if (el.shadowRoot) return el.shadowRoot.querySelectorAll(".box.hl").length;
+    if (el.shadowRoot) return el.shadowRoot.querySelectorAll(wanted).length;
   }
   return -1;
-});
+}, selector);
 
 test("a click reports the component file, its name and which instance was clicked", async () => {
   assert.equal(await clicked("li.item:nth-child(2) .label"), golden.todoItemLabel);
@@ -105,4 +110,17 @@ test("hovering names the component", async () => {
     }
     return false;
   }, null, { timeout: 5000 });
+});
+
+// Last, because it leaves the page of the tests above.
+test("a component with several root elements is one instance", async () => {
+  await page.goto(new URL("multi-root.html", server.resolvedUrls!.local[0]).href);
+  await page.waitForSelector("dd");
+  await start();
+  const message = JSON.parse(await clicked("dd:nth-of-type(2)")) as { index: number; count: number };
+  assert.deepEqual([message.index, message.count], [1, 2]);
+  await page.evaluate(() =>
+    (window as any).receive('{"v":1,"type":"highlight","path":"src/components/Term.vue","offset":0,"index":1}'));
+  assert.equal(await boxes(), 4, "all roots of all instances are framed");
+  assert.equal(await boxes(".box.em"), 2, "both roots of the chosen instance are emphasized");
 });

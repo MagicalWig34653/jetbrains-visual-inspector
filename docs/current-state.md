@@ -13,6 +13,8 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 
 Phase 3, first adapter. On a Vue 3 Vite dev server the preview names the component under the pointer, a click
 opens its `.vue` file, and "Highlight" from a `.vue` editor frames every instance. Component level only.
+A component with several root elements (also teleported) counts and highlights as one instance (2026-12-22,
+fixture `test-fixtures/vue-site/multi-root.html`; `verify.sh --full` passed with `VI_PHP_IMAGE=none`).
 Interface: `browser-extension/src/inspector/adapter.ts`; adapter: `framework-adapters/vue/`.
 Tests: `framework-adapters/vue/src` (unit), `framework-adapters/vue/e2e` (real Vite, Vue and Chromium,
 `npm run test:e2e`, part of `verify.sh` and CI), `VueMessagesTest` (the E2E messages open the files).

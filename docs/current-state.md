@@ -33,6 +33,7 @@ Dreamweaver comparison and next cards: `docs/dreamweaver-parity.md`.
 
 Verified 2026-12-22 (macOS arm64): `npm test` (274 + 6), `npm run test:e2e` (20 PHP + 7 Vue), typecheck,
 `VI_PHP_IMAGE=none php-support/tests/check.sh`, `./gradlew test` (105) and `./gradlew verifyPlugin` (Compatible).
+After the review fixes (`eb7e7e8`): `./gradlew test` (108) and `verifyPlugin` (Compatible) again, CI green.
 CI on PR 9 adds the PhpStorm tests. Run in the local test IDE with screenshots: `docs/research/php-css/`.
 
 ## Vue adapter (2026-12-21, ADR 0012, `docs/vue.md`)

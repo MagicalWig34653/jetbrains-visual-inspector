@@ -34,7 +34,8 @@ class PreviewSyncTest : HeavyPlatformTestCase() {
         val sync = sync()
         val document = FileDocumentManager.getInstance().getDocument(css)!!
         WriteCommandAction.runWriteCommandAction(project) { document.setText(".a { color: \"blue\"; }") }
-        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        // The alarm is a timer even with no delay; under load it may not be due at the next dispatch.
+        PlatformTestUtil.waitWithEventsDispatching("the page was not told", { scripts.isNotEmpty() }, 10)
 
         assertEquals(1, scripts.size)
         assertTrue(scripts[0], scripts[0].contains("""__viReceive.css("css/site.css",".a { color: \"blue\"; }")"""))

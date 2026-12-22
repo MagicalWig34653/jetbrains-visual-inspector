@@ -228,19 +228,32 @@ export function rebase(css: string, base: string): string {
     .replace(/(@import\s+)(["'])([^"']+)\2/g, (_m, at, _q, ref) => `${at}"${absolute(ref)}"`);
 }
 
-/** Shows `text` in place of the linked stylesheet `path`, without touching any file. */
-export function applyCss(path: string, text: string): void {
+/** The live copies of `link`, oldest first. */
+function liveCopies(link: HTMLLinkElement): Element[] {
+  const copies: Element[] = [];
+  for (let next = link.nextElementSibling; next?.hasAttribute(LIVE); next = next.nextElementSibling) copies.push(next);
+  return copies;
+}
+
+/**
+ * Shows `text` in place of the linked stylesheet `path`, without touching any file. A `<style>` with `@import`
+ * applies only once the import has arrived, so the old styles stay until then; else the page flashes unstyled.
+ * `settled` runs once the old styles are gone.
+ */
+export function applyCss(path: string, text: string, settled?: () => void): void {
   for (const link of linksTo(path)) {
     const url = new URL(link.href, location.href);
-    let style = link.nextElementSibling as HTMLStyleElement | null;
-    if (style?.getAttribute(LIVE) !== url.pathname) {
-      style = document.createElement("style");
-      style.setAttribute(LIVE, url.pathname);
-      if (link.media) style.media = link.media;
-      link.after(style);
-    }
+    const older = liveCopies(link);
+    const style = document.createElement("style");
+    style.setAttribute(LIVE, url.pathname);
+    if (link.media) style.media = link.media;
+    style.onload = style.onerror = () => {
+      older.forEach((copy) => copy.remove());
+      link.disabled = true;
+      settled?.();
+    };
     style.textContent = rebase(text, url.href);
-    link.disabled = true;
+    (older.at(-1) ?? link).after(style);
   }
 }
 
@@ -259,11 +272,11 @@ export function reloadStyles(path?: string): boolean {
     const fresh = link.cloneNode() as HTMLLinkElement;
     fresh.href = url.href;
     fresh.disabled = false;
-    const live = link.nextElementSibling;
+    const copies = liveCopies(link);
     // The old styles stay until the new file has arrived, so the page does not flash.
     fresh.onload = () => {
       link.remove();
-      if (live?.hasAttribute(LIVE)) live.remove();
+      copies.forEach((copy) => copy.remove());
     };
     link.after(fresh);
   }

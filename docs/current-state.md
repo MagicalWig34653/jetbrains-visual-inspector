@@ -23,7 +23,8 @@ Fixture `test-fixtures/php-site/shop.php`. Checklist, each point with its test:
 | External CSS (`@import`, `@media`), `<style>` block, inline style: line of each rule | `StyleResolverTest` |
 | `.css` files: visible while typing and after saving, no file written | E2E, `PreviewSyncTest` |
 | CSS inside a PHP page (`<style>`, `style`): visible after saving (page reloads), not while typing | `PreviewSyncTest.testCssInsideAPhpPageShowsOnSaveNotWhileTyping` |
-| Rule list follows its rules through typing, saving and reloading from disk | `PreviewSyncTest.testTheStyleListFollowsItsRulesThroughTypingAndSaving` |
+| Live CSS never shows the page without the styles its stylesheet imports; frames follow once the old copy goes | E2E |
+| Rule list follows its rules through typing, saving and reloading from disk (a rule deleted and typed again, or a file changed at both ends outside the IDE, shows "line not found": click the element again) | `PreviewSyncTest.testTheStyleListFollowsItsRulesThroughTypingAndSaving` |
 | Inspect button says whether it is on | `InspectToggleTest` |
 | Highlight frames follow their elements when live CSS moves the layout | E2E |
 | `?>` inside PHP strings and comments | `StyleResolverTest` |

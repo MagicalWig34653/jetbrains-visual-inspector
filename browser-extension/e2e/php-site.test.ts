@@ -184,6 +184,24 @@ test("unsaved CSS typed in the editor shows in the page, and reloading restores 
   await page.waitForFunction(() => getComputedStyle(document.querySelector("span.name")!).color !== "rgb(1, 2, 3)");
 });
 
+test("typing CSS never shows the page without the styles its stylesheet imports", { skip }, async () => {
+  await start();
+  const css = readFileSync(`${fixture}/css/shop.css`, "utf8");
+  for (const colour of ["rgb(1, 2, 3)", "rgb(4, 5, 6)"]) {
+    // Read in the same task as the edit: what a frame painted right now would show.
+    const margin = await page.evaluate((text) => {
+      (window as any).inspector.applyCss("test-fixtures/php-site/css/shop.css", text);
+      return getComputedStyle(document.body).marginTop;
+    }, `${css}\n.name { color: ${colour}; }\n`);
+    assert.equal(margin, "16px");
+    await page.waitForFunction((wanted) => getComputedStyle(document.querySelector("span.name")!).color === wanted, colour);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).marginTop), "16px");
+    await page.waitForFunction(() => document.querySelectorAll("style[data-vi-live]").length === 1);
+  }
+  await page.evaluate(() => (window as any).inspector.reloadStyles());
+  await page.waitForFunction(() => !document.querySelector("style[data-vi-live]"));
+});
+
 test("after live CSS moves the layout, frames follow their elements and the hover frame goes", { skip }, async () => {
   await start();
   await page.hover("span.name >> nth=1");
@@ -204,4 +222,17 @@ test("after live CSS moves the layout, frames follow their elements and the hove
   });
   assert.deepEqual(found.frames, found.elements);
   assert.equal(found.hover, "none");
+  // Deleting the rule again moves everything back once the older copy is gone.
+  await page.evaluate((text) => (window as any).inspector.applyCss("test-fixtures/php-site/css/shop.css", text),
+    readFileSync(`${fixture}/css/shop.css`, "utf8"));
+  await page.waitForFunction(() => document.querySelectorAll("style[data-vi-live]").length === 1);
+  const back = await page.evaluate(() => {
+    const host = [...document.documentElement.children].find((el) => el.shadowRoot)!;
+    const top = (el: Element) => Math.round(el.getBoundingClientRect().top);
+    return {
+      elements: [...document.querySelectorAll("span.name")].map(top),
+      frames: [...host.shadowRoot!.querySelectorAll(".box.hl")].map(top),
+    };
+  });
+  assert.deepEqual(back.frames, back.elements);
 });

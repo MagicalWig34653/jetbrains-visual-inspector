@@ -186,7 +186,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
 
   /** Changed styles move elements: frames follow, and the hover frame waits for the next pointer move. */
   function applyLive(path: string, text: string): void {
-    applyCss(path, text);
+    applyCss(path, text, replaceFrames);
     hideHover();
     replaceFrames();
   }

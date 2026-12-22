@@ -85,7 +85,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     @Volatile private var previewOrigin: String? = null
     @Volatile private var disposed = false
     val component: JComponent = JPanel(BorderLayout())
-    private val sync = PreviewSync(project, this, ::runInPage, { browser.cefBrowser.reload() }, ::showsFile)
+    private val sync = PreviewSync(project, this, ::runInPage, { browser.cefBrowser.reload() }, ::changesPage)
 
     init {
         Disposer.register(parent, this)
@@ -314,6 +314,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
     /** True when the file has elements in the loaded page (matched by attribute paths, so PHP includes work). */
     fun showsFile(relativePath: String): Boolean = loadedRelativePath == relativePath || relativePath in pagePaths
+
+    /** A PHP file without markup of its own (settings, data) still shapes a PHP page. */
+    private fun changesPage(relativePath: String): Boolean =
+        showsFile(relativePath) || relativePath.endsWith(".php") && pagePaths.any { it.endsWith(".php") }
 
     /** Puts the cursor in the address field so the user can type the URL of a PHP page (the plugin starts no server). */
     fun focusAddressBar() {

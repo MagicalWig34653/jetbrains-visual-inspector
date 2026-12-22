@@ -21,7 +21,10 @@ Fixture `test-fixtures/php-site/shop.php`. Checklist, each point with its test:
 | Hover names element and file | same |
 | Highlight from editor and from a CSS rule | same, `PreviewSyncTest`, `StyleResolverTest` |
 | External CSS (`@import`, `@media`), `<style>` block, inline style: line of each rule | `StyleResolverTest` |
-| CSS visible while typing and after saving, no file written | E2E, `PreviewSyncTest` |
+| `.css` files: visible while typing and after saving, no file written | E2E, `PreviewSyncTest` |
+| CSS inside a PHP page (`<style>`, `style`): visible after saving (page reloads), not while typing | `PreviewSyncTest.testCssInsideAPhpPageShowsOnSaveNotWhileTyping` |
+| Rule list follows its rules through typing, saving and reloading from disk | `PreviewSyncTest.testTheStyleListFollowsItsRulesThroughTypingAndSaving` |
+| Inspect button says whether it is on | `InspectToggleTest` |
 | Highlight frames follow their elements when live CSS moves the layout | E2E |
 | `?>` inside PHP strings and comments | `StyleResolverTest` |
 

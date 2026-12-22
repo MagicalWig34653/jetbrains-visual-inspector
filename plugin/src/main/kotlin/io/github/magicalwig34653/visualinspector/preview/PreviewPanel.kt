@@ -9,6 +9,9 @@ import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.editor.Document
+import io.github.magicalwig34653.visualinspector.bridge.PathResolution
+import io.github.magicalwig34653.visualinspector.bridge.ProjectPathResolver
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.ui.OnePixelSplitter
 import io.github.magicalwig34653.visualinspector.css.PreviewSync
@@ -44,7 +47,6 @@ import java.awt.BorderLayout
 import java.awt.FlowLayout
 import javax.swing.JButton
 import javax.swing.SwingUtilities
-import javax.swing.JToggleButton
 import javax.swing.JComponent
 import javax.swing.JPanel
 
@@ -58,7 +60,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val modeQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val pathsQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val stylesQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
-    private val styleList = StyleListPanel { entry -> openStyle(entry.path!!, entry.offset) }
+    private val styleList = StyleListPanel(this, ::documentOf) { entry -> openStyle(entry.path!!, entry.offset) }
     private val status = JBLabel("Waiting for a preview page")
     private val trustButton = JButton("Trust this origin").apply { isVisible = false; addActionListener { onTrustButton() } }
     private val trustedOrigins = project.service<TrustedOriginsService>()
@@ -66,7 +68,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     @Volatile private var currentOrigin: String? = null
     /** Files that have elements in the loaded page, from their `data-vi-src` attributes (not from the URL). */
     @Volatile private var pagePaths: Set<String> = emptySet()
-    private val inspectToggle = JToggleButton("Inspect", true).apply {
+    private val inspectToggle = inspectToggleButton().apply {
         toolTipText = "Inspect mode: hover frames elements, click opens the source (Alt+click in the page also toggles)"
     }
     /** Project-relative path of the HTML file currently shown (null when not an IDE-served project page). */
@@ -285,6 +287,13 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private fun textOf(file: Path): String {
         val virtual = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file) ?: return ""
         return runReadActionBlocking { FileDocumentManager.getInstance().getDocument(virtual)?.text.orEmpty() }
+    }
+
+    private fun documentOf(path: String): Document? {
+        val base = project.guessProjectDir()?.toNioPath() ?: return null
+        val file = (ProjectPathResolver.resolve(path, base) as? PathResolution.Resolved)?.file ?: return null
+        val virtual = LocalFileSystem.getInstance().findFileByNioFile(file) ?: return null
+        return runReadActionBlocking { FileDocumentManager.getInstance().getDocument(virtual) }
     }
 
     private fun openStyle(path: String, offset: Int) {

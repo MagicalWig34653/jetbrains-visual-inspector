@@ -33,6 +33,7 @@ will never modify your code.
 | DOM inspector and highlighting | Done |
 | Browser-to-source and source-to-browser navigation | Done |
 | Browser-IDE bridge | Done (preview window) |
+| CSS rules of a clicked element with their lines, live CSS | Done ([docs/php.md](docs/php.md), ADR 0013) |
 | Chrome and Firefox extension | Not implemented |
 | Framework adapters | Vue 3 (Vite dev server, component level, [docs/vue.md](docs/vue.md)) |
 

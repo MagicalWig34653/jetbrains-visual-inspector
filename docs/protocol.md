@@ -114,3 +114,9 @@ No commands or process execution, no file reads or listings, no writes, no file 
 message, no absolute paths, no arbitrary-URL fields, no batching, no ping/pong, no hover stream, no
 settings. The only effects an accepted page message can cause are: open a project file in the editor
 at an offset, show an unmappable notice, reply to the page.
+
+## Outside this protocol
+
+Two page reports use their own JCEF queries and validators, not v1 messages: the list of project files with
+elements in the page (`PagePaths`) and the CSS rules of a clicked element (`css/StylesReport`, ADR 0013;
+shared samples in `test-fixtures/protocol/styles-messages.json`).

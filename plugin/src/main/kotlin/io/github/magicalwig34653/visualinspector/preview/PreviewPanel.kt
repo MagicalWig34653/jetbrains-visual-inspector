@@ -7,6 +7,18 @@ import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.editor.Document
+import io.github.magicalwig34653.visualinspector.bridge.PathResolution
+import io.github.magicalwig34653.visualinspector.bridge.ProjectPathResolver
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.ui.OnePixelSplitter
+import io.github.magicalwig34653.visualinspector.css.PreviewSync
+import io.github.magicalwig34653.visualinspector.css.StyleListPanel
+import io.github.magicalwig34653.visualinspector.css.StyleResolver
+import io.github.magicalwig34653.visualinspector.css.StylesReport
+import java.nio.file.Path
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.io.FileUtil
@@ -35,7 +47,6 @@ import java.awt.BorderLayout
 import java.awt.FlowLayout
 import javax.swing.JButton
 import javax.swing.SwingUtilities
-import javax.swing.JToggleButton
 import javax.swing.JComponent
 import javax.swing.JPanel
 
@@ -48,6 +59,8 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val query: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val modeQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val pathsQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    private val stylesQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    private val styleList = StyleListPanel(this, ::documentOf) { entry -> openStyle(entry.path!!, entry.offset) }
     private val status = JBLabel("Waiting for a preview page")
     private val trustButton = JButton("Trust this origin").apply { isVisible = false; addActionListener { onTrustButton() } }
     private val trustedOrigins = project.service<TrustedOriginsService>()
@@ -55,7 +68,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     @Volatile private var currentOrigin: String? = null
     /** Files that have elements in the loaded page, from their `data-vi-src` attributes (not from the URL). */
     @Volatile private var pagePaths: Set<String> = emptySet()
-    private val inspectToggle = JToggleButton("Inspect", true).apply {
+    private val inspectToggle = inspectToggleButton().apply {
         toolTipText = "Inspect mode: hover frames elements, click opens the source (Alt+click in the page also toggles)"
     }
     /** Project-relative path of the HTML file currently shown (null when not an IDE-served project page). */
@@ -74,6 +87,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     @Volatile private var previewOrigin: String? = null
     @Volatile private var disposed = false
     val component: JComponent = JPanel(BorderLayout())
+    private val sync = PreviewSync(project, this, ::runInPage, { browser.cefBrowser.reload() }, ::changesPage)
 
     init {
         Disposer.register(parent, this)
@@ -82,6 +96,12 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         Disposer.register(this, query)
         Disposer.register(this, modeQuery)
         Disposer.register(this, pathsQuery)
+        Disposer.register(this, stylesQuery)
+
+        stylesQuery.addHandler { raw ->
+            if (isMainFrameTrusted()) StylesReport.parse(raw)?.let(::showStyles)
+            JBCefJSQuery.Response("ok")
+        }
 
         pathsQuery.addHandler { raw ->
             // Same origin check as the bridge: the query cannot tell which frame called it.
@@ -137,6 +157,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             override fun onLoadEnd(b: CefBrowser?, frame: CefFrame?, httpStatusCode: Int) {
                 if (frame?.isMain != true) return
                 pagePaths = emptySet()
+                SwingUtilities.invokeLater { if (!disposed) styleList.clear() }
                 val origin = TrustedOrigins.originOf(frame.url)
                 currentOrigin = origin
                 if (origin == null) { loadedRelativePath = null; updateTrustUi(); return }
@@ -158,11 +179,14 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 )
                 val modeSend = modeQuery.inject("on", "function(r){}", "function(c,m){}")
                 val pathsSend = pathsQuery.inject("p", "function(r){}", "function(c,m){}")
+                val stylesSend = stylesQuery.inject("s", "function(r){}", "function(c,m){}")
                 b?.executeJavaScript(
                     "window.__viSend=function(msg){$send};window.__viSend.mode=function(on){$modeSend};" +
-                        "window.__viSend.paths=function(p){$pathsSend};" + InspectorBundle.bootstrap(bundle, projectRoots()),
+                        "window.__viSend.paths=function(p){$pathsSend};window.__viSend.styles=function(s){$stylesSend};" +
+                        InspectorBundle.bootstrap(bundle, projectRoots()),
                     frame.url, 0,
                 )
+                SwingUtilities.invokeLater { if (!disposed) sync.pageLoaded() }
             }
         }, browser.cefBrowser)
 
@@ -179,7 +203,11 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             add(JPanel(FlowLayout(FlowLayout.RIGHT, 2, 0)).apply { add(inspectToggle); add(go); add(builtIn) }, BorderLayout.EAST)
         }
         component.add(bar, BorderLayout.NORTH)
-        component.add(browser.component, BorderLayout.CENTER)
+        val split = OnePixelSplitter(true, 0.75f).apply {
+            firstComponent = browser.component
+            secondComponent = styleList
+        }
+        component.add(split, BorderLayout.CENTER)
         component.add(south, BorderLayout.SOUTH)
     }
 
@@ -237,6 +265,42 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             "if(window.__viReceive)window.__viReceive(${GsonBuilder().create().toJson(json)});", PreviewUrlPolicy.BLANK, 0)
     }
 
+    /** Frames the elements a CSS selector applies to. */
+    fun highlightSelector(selector: String) =
+        runInPage("if(window.__viReceive&&window.__viReceive.selector)window.__viReceive.selector(${GsonBuilder().create().toJson(selector)});")
+
+    private fun runInPage(script: String) {
+        if (isMainFrameTrusted()) browser.cefBrowser.executeJavaScript(script, PreviewUrlPolicy.BLANK, 0)
+    }
+
+    private fun showStyles(report: StylesReport) {
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val base = project.guessProjectDir()?.toNioPath() ?: return@executeOnPooledThread
+            val entries = StyleResolver(base, project.name, ::textOf).resolve(report)
+            ApplicationManager.getApplication().invokeLater({
+                if (!disposed) styleList.show(report.label, entries)
+            }, ModalityState.any())
+        }
+    }
+
+    /** The text whose offsets the editor uses: the open document, else the file with "\n" line ends. */
+    private fun textOf(file: Path): String {
+        val virtual = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file) ?: return ""
+        return runReadActionBlocking { FileDocumentManager.getInstance().getDocument(virtual)?.text.orEmpty() }
+    }
+
+    private fun documentOf(path: String): Document? {
+        val base = project.guessProjectDir()?.toNioPath() ?: return null
+        val file = (ProjectPathResolver.resolve(path, base) as? PathResolution.Resolved)?.file ?: return null
+        val virtual = LocalFileSystem.getInstance().findFileByNioFile(file) ?: return null
+        return runReadActionBlocking { FileDocumentManager.getInstance().getDocument(virtual) }
+    }
+
+    private fun openStyle(path: String, offset: Int) {
+        messageHandler.navigate(path, offset, null)
+        setStatus("Opened $path")
+    }
+
     private fun setInspectMode(on: Boolean) {
         browser.cefBrowser.executeJavaScript(
             "if(window.__viReceive&&window.__viReceive.mode)window.__viReceive.mode($on);", PreviewUrlPolicy.BLANK, 0)
@@ -259,6 +323,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
     /** True when the file has elements in the loaded page (matched by attribute paths, so PHP includes work). */
     fun showsFile(relativePath: String): Boolean = loadedRelativePath == relativePath || relativePath in pagePaths
+
+    /** A PHP file without markup of its own (settings, data) still shapes a PHP page. */
+    private fun changesPage(relativePath: String): Boolean =
+        showsFile(relativePath) || relativePath.endsWith(".php") && pagePaths.any { it.endsWith(".php") }
 
     /** Puts the cursor in the address field so the user can type the URL of a PHP page (the plugin starts no server). */
     fun focusAddressBar() {

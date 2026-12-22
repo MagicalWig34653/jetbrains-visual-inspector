@@ -3,7 +3,8 @@
  * in a closed shadow root. The only entry point is `startInspector(transport)`.
  */
 import { buildHello } from "../protocol.ts";
-import { buildSelection, findMapped, groupInstances, instancesOf, interpretIdeMessage, resolve, SRC_ATTRIBUTE } from "./core.ts";
+import { buildSelection, findMapped, groupInstances, instancesOf, interpretIdeMessage, labelOf, resolve, SRC_ATTRIBUTE } from "./core.ts";
+import { applyCss, matchable, reloadStyles, stylesReport } from "./styles.ts";
 import type { Location } from "./core.ts";
 import type { FrameworkAdapter } from "./adapter.ts";
 
@@ -15,6 +16,8 @@ export interface Transport {
   subscribe?(receive: (message: string) => void): () => void;
   /** Optional: told whenever inspect mode changes (Alt+click or setInspectMode), so a host toolbar can follow. */
   modeChanged?(on: boolean): void;
+  /** Optional: told which CSS rules apply to a clicked element (JSON of `StylesReport`). */
+  styles?(report: string): void;
 }
 
 export interface InspectorHandle {
@@ -24,6 +27,12 @@ export interface InspectorHandle {
   paths(): string[];
   /** Feeds a raw IDE message (validated here). */
   receive(raw: string): void;
+  /** Frames every element the CSS selector applies to. */
+  highlightSelector(selector: string): void;
+  /** Shows unsaved stylesheet text for the project file `path`. */
+  applyCss(path: string, text: string): void;
+  /** Reads stylesheets from the server again; false when `path` is not a linked stylesheet of this page. */
+  reloadStyles(path?: string): boolean;
   dispose(): void;
 }
 
@@ -61,7 +70,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   tip.style.display = "none";
   root.append(hoverBox, tip);
   shadow.append(style, root);
-  const hlBoxes: HTMLElement[] = [];
+  const hlBoxes: { box: HTMLElement; el: Element }[] = [];
 
   const mapped = (el: Element) => findMapped(el, adapters);
   // Adapters read element state no selector can express, so with them every element is a candidate.
@@ -88,10 +97,11 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     if (disposed || !inspect || !el || !el.isConnected) return hideHover();
     const m = mapped(el);
     place(hoverBox, el);
-    const where = m?.component ? `<${m.component}>  ${m.location.path}` : `${m?.location.path}:${m?.location.offset}`;
+    const where = m?.component ? `<${m.component}>  ${m.location.path}` : m?.location.path;
+    const name = labelOf(el) ?? el.tagName.toLowerCase();
     tip.textContent = m
-      ? `${el.tagName.toLowerCase()}  ${where}${m.element === el ? "" : "  (ancestor)"}`
-      : `${el.tagName.toLowerCase()}  (no source location)`;
+      ? `${name}  ${where}${m.element === el ? "" : "  (parent element)"}`
+      : `${name}  (no source location)`;
     tip.style.display = "block";
     const r = el.getBoundingClientRect();
     tip.style.left = `${Math.max(0, r.left + win.scrollX)}px`;
@@ -124,6 +134,11 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     if (!el) return;
     const message = buildSelection(el, () => allMapped() as Iterable<Element>, adapters);
     if (message) safeSend(message);
+    try {
+      transport.styles?.(JSON.stringify(stylesReport(el, paths())));
+    } catch {
+      // neither the page nor a host failure may break the click
+    }
   }
 
   function safeSend(message: string): void {
@@ -135,7 +150,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   }
 
   function clearHighlights(): void {
-    for (const b of hlBoxes) b.remove();
+    for (const { box } of hlBoxes) box.remove();
     hlBoxes.length = 0;
   }
 
@@ -143,15 +158,42 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     clearHighlights();
     const found = groupInstances(instancesOf(allMapped() as Iterable<Element>, location, adapters), adapters);
     const emphasized = index !== undefined && index < found.length ? index : -1;
-    const boxes = found.flatMap((roots, i) => roots.map((el) => ({ el, emphasized: i === emphasized })));
+    frameElements(found.flatMap((roots, i) => roots.map((el) => ({ el, emphasized: i === emphasized }))));
+    if (emphasized >= 0) found[emphasized]?.[0]?.scrollIntoView({ block: "center", inline: "nearest" });
+  }
+
+  function highlightSelector(selector: string): void {
+    if (disposed) return;
+    clearHighlights();
+    let found: Element[];
+    try {
+      found = [...doc.querySelectorAll(matchable(selector))];
+    } catch {
+      return;
+    }
+    frameElements(found.map((el) => ({ el, emphasized: false })));
+  }
+
+  function frameElements(boxes: { el: Element; emphasized: boolean }[]): void {
     for (const entry of boxes.slice(0, MAX_BOXES)) {
       const box = doc.createElement("div");
       box.className = entry.emphasized ? "box hl em" : "box hl";
       place(box, entry.el);
       root.append(box);
-      hlBoxes.push(box);
+      hlBoxes.push({ box, el: entry.el });
     }
-    if (emphasized >= 0) found[emphasized]?.[0]?.scrollIntoView({ block: "center", inline: "nearest" });
+  }
+
+  /** Changed styles move elements: frames follow, and the hover frame waits for the next pointer move. */
+  function applyLive(path: string, text: string): void {
+    applyCss(path, text, replaceFrames);
+    hideHover();
+    replaceFrames();
+  }
+
+  /** Also runs when a resource arrives (an @import of the live copy, an image), which moves elements too. */
+  function replaceFrames(): void {
+    for (const { box, el } of hlBoxes) place(box, el);
   }
 
   function receive(raw: string): void {
@@ -196,12 +238,14 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     setInspectMode(false);
     disposed = true;
     win.removeEventListener("click", onClick, true);
+    doc.removeEventListener?.("load", replaceFrames, true);
     unsubscribe?.();
     clearHighlights();
     host.remove();
   }
 
   win.addEventListener("click", onClick, true);
+  doc.addEventListener?.("load", replaceFrames, true); // element loads never reach the window
   (doc.documentElement ?? doc.body).append(host);
   try {
     unsubscribe = transport.subscribe?.(receive);
@@ -211,5 +255,5 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   const hello = buildHello();
   if (hello) safeSend(hello);
 
-  return { setInspectMode, isInspectMode: () => inspect, paths, receive, dispose };
+  return { setInspectMode, isInspectMode: () => inspect, paths, receive, highlightSelector, applyCss: applyLive, reloadStyles, dispose };
 }

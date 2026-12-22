@@ -1,0 +1,77 @@
+{
+  "lead": {
+    "tag": "p",
+    "label": "p.lead",
+    "docroot": "test-fixtures/php-site",
+    "sources": [
+      "test-fixtures/php-site/shop.php",
+      "test-fixtures/php-site/partials/menu.php"
+    ],
+    "element": "test-fixtures/php-site/shop.php:460",
+    "inline": true,
+    "rules": [
+      {
+        "selector": [
+          ".hero h1, .hero .lead"
+        ],
+        "nth": 0,
+        "src": "test-fixtures/php-site/shop.php:238"
+      }
+    ]
+  },
+  "name": {
+    "tag": "span",
+    "label": "span.name",
+    "docroot": "test-fixtures/php-site",
+    "sources": [
+      "test-fixtures/php-site/shop.php",
+      "test-fixtures/php-site/partials/menu.php"
+    ],
+    "element": "test-fixtures/php-site/shop.php:680",
+    "inline": false,
+    "rules": [
+      {
+        "selector": [
+          ".name"
+        ],
+        "nth": 1,
+        "href": "/css/shop.css",
+        "media": "(min-width: 200px)"
+      },
+      {
+        "selector": [
+          ".name"
+        ],
+        "nth": 0,
+        "href": "/css/shop.css"
+      }
+    ]
+  },
+  "item": {
+    "tag": "li",
+    "label": "li",
+    "docroot": "test-fixtures/php-site",
+    "sources": [
+      "test-fixtures/php-site/shop.php",
+      "test-fixtures/php-site/partials/menu.php"
+    ],
+    "element": "test-fixtures/php-site/shop.php:630",
+    "inline": false,
+    "rules": [
+      {
+        "selector": [
+          ".products > li:first-child::before"
+        ],
+        "nth": 0,
+        "href": "/css/shop.css"
+      },
+      {
+        "selector": [
+          ".products li"
+        ],
+        "nth": 0,
+        "href": "/css/shop.css"
+      }
+    ]
+  }
+}

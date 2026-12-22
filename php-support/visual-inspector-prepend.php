@@ -14,8 +14,8 @@
  * compiled in memory. This script never writes, renames or deletes anything; line numbers do not change.
  *
  * Limits: markup built in PHP strings, heredocs or by templates is not touched (no attribute, by design).
- * Tag names split by PHP code (`<d<?= 'iv' ?>`) get no attribute. Any error in rewriting falls back to the
- * original source.
+ * Where PHP code follows the tag name directly (`<li<?php ...`, `<h<?= $n ...`), the attribute goes to the end of
+ * the tag, provided its closing bracket is plain markup. Any error in rewriting falls back to the original source.
  *
  * Settings (env var or ini, env wins): VISUAL_INSPECTOR_DEV / visual_inspector.dev = 1,
  *   VISUAL_INSPECTOR_ROOT / visual_inspector.root = project root (default: document root).
@@ -34,6 +34,7 @@ final class Rewriter
     private ?string $quote = null;   // open attribute quote while in a tag
     private ?string $rawName = null; // raw-text element whose start tag is being read, or whose body we are in
     private bool $rawPending = false;
+    private ?string $pending = null; // attribute waiting for the tag's `>`: PHP code follows the tag name
     private int $curByte = 0;        // offset cache: byte position ...
     private int $curUnits = 0;       // ... and its UTF-16 index
 
@@ -93,6 +94,16 @@ final class Rewriter
                     break;
                 case 'tag':
                     $i = $this->inTag($t, $i, $n);
+                    if ($this->mode !== 'tag' && $this->pending !== null) {
+                        $at = $i - 1; // the closing bracket
+                        // Keep a self-closing slash together with it, but not the slash ending an unquoted value.
+                        if ($at > 0 && $t[$at - 1] === '/' && preg_match('~=[^\s"\']*/$~', substr($t, 0, $at)) !== 1) {
+                            $at--;
+                        }
+                        $out .= substr($t, $copied, $at - $copied) . $this->pending;
+                        $copied = $at;
+                        $this->pending = null;
+                    }
                     break;
                 default: // text
                     $lt = strpos($t, '<', $i);
@@ -115,10 +126,13 @@ final class Rewriter
                         $this->quote = null;
                         $this->rawName = strtolower(substr($t, $lt + 1, $nameEnd - $lt - 1));
                         $this->rawPending = in_array($this->rawName, self::RAW_TEXT, true);
+                        $attr = ' data-vi-src="' . $this->attrPath . ':' . $this->units($base + $lt) . '"';
+                        $this->pending = null;
                         if ($nameEnd < $n) { // the name is complete inside this chunk
-                            $out .= substr($t, $copied, $nameEnd - $copied)
-                                . ' data-vi-src="' . $this->attrPath . ':' . $this->units($base + $lt) . '"';
+                            $out .= substr($t, $copied, $nameEnd - $copied) . $attr;
                             $copied = $nameEnd;
+                        } else { // `<li<?php`, `<h<?= $n`: PHP may extend the name, so wait for the closing bracket
+                            $this->pending = $attr;
                         }
                         $i = $nameEnd;
                     }
@@ -306,6 +320,12 @@ final class Stream
         return;
     }
     Stream::$root = rtrim($root, \DIRECTORY_SEPARATOR);
+    // Tells the inspector where the web root lies inside the project, so a stylesheet URL leads to its file.
+    $web = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    if ($web !== false && !headers_sent() && str_starts_with($web . '/', Stream::$root . '/')) {
+        $rel = trim(str_replace(\DIRECTORY_SEPARATOR, '/', substr($web, strlen(Stream::$root))), '/');
+        setcookie('vi_docroot', $rel === '' ? '.' : $rel, ['path' => '/', 'samesite' => 'Strict']);
+    }
     // Opcache would keep rewritten code after the setting changes, or serve older code without attributes.
     // Off for this request only: it neither reads nor writes the cache for files compiled from here on.
     ini_set('opcache.enable', '0');

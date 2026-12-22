@@ -10,6 +10,7 @@ const src = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
 const files = [
   "protocol.ts",
   "inspector/core.ts",
+  "inspector/styles.ts",
   "inspector/inspector.ts",
   "../../framework-adapters/vue/src/vue-adapter.ts",
 ];

@@ -17,6 +17,7 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.psi.PsiDocumentManager
+import io.github.magicalwig34653.visualinspector.css.CssRules
 import io.github.magicalwig34653.visualinspector.bridge.BridgeMessage
 import io.github.magicalwig34653.visualinspector.php.PhpSupport
 import io.github.magicalwig34653.visualinspector.product.ProductGuard
@@ -27,6 +28,7 @@ private const val TOOL_WINDOW_ID = "Visual Inspector"
 
 private fun VirtualFile.isHtml() = extension?.lowercase() in setOf("html", "htm")
 private fun VirtualFile.isMarkup() = isHtml() || extension?.lowercase() in setOf("php", "vue")
+private fun VirtualFile.isStylesheet() = extension?.lowercase() == "css"
 private fun Project.relativePathOf(file: VirtualFile): String? =
     guessProjectDir()?.let { VfsUtilCore.getRelativePath(file, it) }
 
@@ -86,7 +88,7 @@ class CopyPhpServerCommandAction : AnAction(), DumbAware {
 
 /** Sends `highlight` for the tag around the caret. Manual only; there is no automatic caret listener. */
 class HighlightInPreviewAction : InspectorAction() {
-    override fun appliesTo(file: VirtualFile) = file.isMarkup()
+    override fun appliesTo(file: VirtualFile) = file.isMarkup() || file.isStylesheet()
     override fun actionPerformed(e: AnActionEvent) = highlight(e, next = false)
 }
 
@@ -109,6 +111,15 @@ private fun highlight(e: AnActionEvent, next: Boolean) {
     val host = project.service<PreviewHost>()
     val panel = host.panel ?: return warn(project, HighlightMessages.NO_PREVIEW)
     val rel = project.relativePathOf(file) ?: return
+    // In a CSS rule (a .css file or a <style> block) the preview frames what the rule applies to.
+    val text = editor.document.text
+    val selector = if (file.isStylesheet()) CssRules.selectorAt(text, editor.caretModel.offset)
+    else CssRules.selectorInPage(text, editor.caretModel.offset)
+    if (selector != null) {
+        panel.highlightSelector(selector)
+        return panel.showStatus("Highlight sent: $selector")
+    }
+    if (file.isStylesheet()) return warn(project, HighlightMessages.NO_RULE)
     if (!panel.showsFile(rel)) return warn(
         project,
         if (panel.loadedRelativePath == null) HighlightMessages.notInPage(rel) else HighlightMessages.notServed(rel, panel.loadedRelativePath),

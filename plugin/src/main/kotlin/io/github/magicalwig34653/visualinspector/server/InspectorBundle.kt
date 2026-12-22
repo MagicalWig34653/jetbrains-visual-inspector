@@ -28,9 +28,13 @@ window.__viReceive=function(m){if(recv&&typeof m==='string')recv(m);};
 var h=window.startInspector({
   send:function(m){try{window.__viSend(m);}catch(e){}},
   subscribe:function(r){recv=r;return function(){recv=null;};},
-  modeChanged:function(o){try{window.__viSend.mode(o?'1':'0');}catch(e){}}
+  modeChanged:function(o){try{window.__viSend.mode(o?'1':'0');}catch(e){}},
+  styles:function(r){try{window.__viSend.styles(r);}catch(e){}}
 },${GsonBuilder().disableHtmlEscaping().create().toJson(projectRoots)});
 window.__viReceive.mode=function(o){h.setInspectMode(!!o);};
+window.__viReceive.selector=function(s){h.highlightSelector(s);};
+window.__viReceive.css=function(p,t){h.applyCss(p,t);};
+window.__viReceive.saved=function(p){if(!h.reloadStyles(p))location.reload();};
 h.setInspectMode(true);
 var sent='',due=0;
 function report(){due=0;try{var p=JSON.stringify(h.paths().slice(0,200));if(p!==sent){sent=p;window.__viSend.paths(p);}}catch(e){}}

@@ -1,0 +1,27 @@
+@import url("base.css");
+
+/* .name { this rule is commented out } */
+.top a { margin-right: 12px; color: #7a3b00; }
+.products { list-style: none; padding: 0; }
+.products li { padding: 4px 0; border-bottom: 1px solid #ddd; }
+.products li.active { background: #fff3c4; }
+
+.name {
+  font-weight: 600;
+}
+
+@media (min-width: 200px) {
+  .name { letter-spacing: 0.02em; }
+}
+
+@media print {
+  .name { color: black; }
+}
+
+.card-like {
+  content: "} .fake {";
+  & .name { color: #055; }
+}
+
+.products>li:first-child::before { content: "* "; }
+.sub:hover { text-decoration: underline; }

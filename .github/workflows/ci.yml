@@ -33,7 +33,7 @@ jobs:
         run: npm run typecheck
       - name: TypeScript tests
         run: npm test
-      - name: End-to-end tests (Vue app in the runner's Chrome)
+      - name: End-to-end tests (PHP pages and a Vue app in the runner's Chrome)
         run: npm run test:e2e
 
   plugin:

@@ -72,6 +72,12 @@ not navigate to a guess.
 | React | Dev-mode fiber debug information; changed across React versions | [E] |
 | Twig, Blade | Optional dev-only template instrumentation | [E] |
 
+## CSS (ADR 0013)
+
+The inspector reports, per click, the style rules that apply (selector chain and occurrence) over its own
+JCEF query; `css/StyleResolver.kt` turns them into file and line, `css/PreviewSync.kt` keeps the page in step
+with edits and saves. All page input is validated and paths are confined to the project.
+
 ## Security model (proposed, ADR 0005)
 
 Page content is untrusted, including content served from localhost.

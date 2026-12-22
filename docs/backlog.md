@@ -43,6 +43,12 @@ run shown green, `./scripts/verify.sh --full` green, CI green, `docs/current-sta
 17. ~~Adapter interface with the Vue adapter~~ done 2026-12-21 (ADR 0012). Then Svelte and React; dev servers and HMR; repeated component instances.
 18. Chrome and Firefox extension with an authenticated local channel.
 
+## Next: Dreamweaver parity (owner, 2026-12-22; detail and acceptance in `docs/dreamweaver-parity.md`)
+
+In this order: 19. properties of the selected CSS rule. 20. related files bar. 21. window widths and
+media queries. 22. from a tag in the code to its CSS rules. 23. page structure tree. 24. external browsers
+(item 18). 25. editing in the preview, blocked: needs the owner's decision against ADR 0008.
+
 ## Later
 
 - Twig and Blade evaluation.

@@ -331,7 +331,7 @@ test("hover: many moves in one frame cause one repaint for the last target", () 
   assert.equal(hoverBox().style.display, "none"); // nothing painted before the frame
   assert.equal(tip().style.display, "none");
   flushFrames();
-  assert.equal(tip().textContent, "p  a.html:2");
+  assert.equal(tip().textContent, "p  a.html");
   assert.equal(tip().style.display, "block");
   assert.equal(hoverBox().style.display, "block");
   assert.equal(hoverBox().style.left, "15px"); // rect.left + scrollX
@@ -348,7 +348,7 @@ test("hover labels: ancestor-mapped and unmapped elements are described honestly
   inspector.setInspectMode(true);
   dispatch("pointermove", event(inner));
   flushFrames();
-  assert.equal(tip().textContent, "span  a.html:5  (ancestor)");
+  assert.equal(tip().textContent, "span  a.html  (parent element)");
   dispatch("pointermove", event(orphan));
   flushFrames();
   assert.equal(tip().textContent, "em  (no source location)");

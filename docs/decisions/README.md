@@ -18,3 +18,4 @@ record supersedes them.
 | [0010](0010-external-origin-trust.md) | Trust for external localhost origins | Accepted |
 | [0011](0011-php-support-in-plugin.md) | PHP support ships with the plugin | Accepted |
 | [0012](0012-vue-adapter.md) | Vue adapter, component-level mapping | Accepted |
+| [0013](0013-css-navigation-and-live-styles.md) | CSS navigation and live styles | Accepted |

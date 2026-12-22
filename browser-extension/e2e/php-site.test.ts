@@ -1,0 +1,185 @@
+/**
+ * The built inspector against real PHP pages: `php -S` with the prepend script, real Chrome and trusted mouse
+ * events. Every expected location is written as "file:line" of the fixture source.
+ * Needs `php` 8+ (skipped without it, except on CI) and Google Chrome, Playwright's Chromium or CHROME_PATH.
+ * The `styles` messages are shared with the Kotlin test that opens them in the IDE fixture.
+ */
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
+// @ts-expect-error plain .mjs build script without types
+import { buildInspector } from "../scripts/build-inspector.mjs";
+
+const repo = realpathSync(fileURLToPath(new URL("../..", import.meta.url)));
+const fixture = `${repo}/test-fixtures/php-site`;
+const goldenFile = `${repo}/test-fixtures/protocol/styles-messages.json`;
+const hasPhp = spawnSync("php", ["-r", "exit(PHP_VERSION_ID >= 80000 ? 0 : 1);"]).status === 0;
+const skip = !hasPhp && !process.env.CI ? "no php 8+ on PATH" : false;
+
+let server: ChildProcess;
+let browser: Browser;
+let page: Page;
+let origin: string;
+
+const freePort = () => new Promise<number>((done) => {
+  const probe = createServer().listen(0, "127.0.0.1", () => {
+    const { port } = probe.address() as { port: number };
+    probe.close(() => done(port));
+  });
+});
+
+before(async () => {
+  if (skip) return;
+  const port = await freePort();
+  origin = `http://127.0.0.1:${port}`;
+  server = spawn(
+    "php",
+    ["-d", `auto_prepend_file=${repo}/php-support/visual-inspector-prepend.php`, "-S", `127.0.0.1:${port}`, "-t", fixture],
+    { env: { ...process.env, VISUAL_INSPECTOR_DEV: "1", VISUAL_INSPECTOR_ROOT: repo }, stdio: "ignore" },
+  );
+  for (let i = 0; i < 50; i++) {
+    if (await fetch(`${origin}/status.php`).then((r) => r.ok, () => false)) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  const executablePath = process.env.CHROME_PATH;
+  browser = executablePath
+    ? await chromium.launch({ executablePath })
+    : await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
+  page = await browser.newPage();
+  await page.addInitScript(() => {
+    const attach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function (init) {
+      return attach.call(this, { ...init, mode: "open" });
+    };
+  });
+  await start();
+});
+
+/** Loads the shop page and injects the built inspector, as the plugin does. */
+async function start(): Promise<void> {
+  await page.goto(`${origin}/shop.php`);
+  await page.addScriptTag({ content: buildInspector() as string });
+  await page.evaluate(() => {
+    const w = window as any;
+    w.sent = [];
+    w.styles = [];
+    w.inspector = w.startInspector({
+      send: (m: string) => w.sent.push(m),
+      styles: (m: string) => w.styles.push(m),
+      subscribe: (r: (m: string) => void) => ((w.receive = r), () => {}),
+    });
+    w.inspector.setInspectMode(true);
+  });
+}
+
+after(async () => {
+  await browser?.close();
+  server?.kill();
+});
+
+/** "path:line" of a data-vi-src offset, from the fixture file. */
+function at(path: string, offset: number): string {
+  const text = readFileSync(`${repo}/${path}`, "utf8");
+  return `${path.replace("test-fixtures/php-site/", "")}:${text.slice(0, offset).split("\n").length}`;
+}
+
+async function click(selector: string): Promise<{ message: any; styles: any }> {
+  await page.evaluate(() => {
+    const w = window as any;
+    w.sent.length = 0;
+    w.styles.length = 0;
+  });
+  await page.click(selector, { position: { x: selector === "nav.top" ? 600 : 2, y: 2 } });
+  const [message, styles] = await page.evaluate(() => [(window as any).sent[0], (window as any).styles[0]]);
+  return { message: JSON.parse(message as string), styles: styles ? JSON.parse(styles as string) : null };
+}
+
+const CLICKS: [string, string][] = [
+  ["div.hero", "shop.php:19"],
+  ["h1", "shop.php:20"],
+  ["p.lead", "shop.php:21"],
+  ["nav.top", "partials/menu.php:2"],
+  ["nav.top a >> nth=1", "partials/menu.php:4"],
+  ["ul.products li >> nth=0", "shop.php:25"],
+  ["ul.products li >> nth=2", "shop.php:25"],
+  ["span.name >> nth=1", "shop.php:25"],
+  ["h2.sub", "shop.php:28"],
+  ["p.many", "shop.php:30"],
+  ["div.box", "shop.php:34"],
+  ["input.qty", "shop.php:35"],
+];
+
+for (const [selector, expected] of CLICKS) {
+  test(`click on ${selector} leads to ${expected}`, { skip }, async () => {
+    const { message } = await click(selector);
+    assert.equal(message.type, "navigate", JSON.stringify(message));
+    assert.equal(at(message.path, message.offset), expected);
+  });
+}
+
+test("the conditional attribute on the loop item survives the location attribute", { skip }, async () => {
+  assert.equal(await page.locator("ul.products li.active").count(), 1);
+});
+
+test("HTML built in a PHP string is unmappable and offers the body around it", { skip }, async () => {
+  const { message } = await click("em.echoed");
+  assert.equal(message.type, "unmappable");
+  assert.equal(at(message.ancestor.path, message.ancestor.offset), "shop.php:17");
+});
+
+test("hovering names the element and its file, without offsets", { skip }, async () => {
+  await page.hover("p.lead");
+  await page.waitForFunction(() => {
+    for (const el of document.documentElement.children) {
+      const tip = el.shadowRoot?.querySelector(".tip");
+      if (tip) return tip.textContent === "p.lead  test-fixtures/php-site/shop.php";
+    }
+    return false;
+  }, undefined, { timeout: 3000 });
+});
+
+const boxes = () => page.evaluate(() => {
+  for (const el of document.documentElement.children) {
+    if (el.shadowRoot) return el.shadowRoot.querySelectorAll(".box.hl").length;
+  }
+  return -1;
+});
+
+test("highlight from the editor frames every rendered instance", { skip }, async () => {
+  const { message } = await click("span.name >> nth=0");
+  await page.evaluate((m) => (window as any).receive(m),
+    JSON.stringify({ v: 1, type: "highlight", path: message.path, offset: message.offset }));
+  assert.equal(await boxes(), 3);
+});
+
+test("highlight from a CSS rule frames every element it applies to", { skip }, async () => {
+  await page.evaluate(() => (window as any).inspector.highlightSelector(".products li"));
+  assert.equal(await boxes(), 3);
+});
+
+test("a click reports the CSS rules of the element", { skip }, async () => {
+  const seen: Record<string, unknown> = {};
+  for (const [name, selector] of [["lead", "p.lead"], ["name", "span.name >> nth=0"], ["item", "ul.products li >> nth=0"]]) {
+    seen[name!] = (await click(selector!)).styles;
+  }
+  if (process.env.UPDATE_GOLDEN) writeFileSync(goldenFile, JSON.stringify(seen, null, 2) + "\n");
+  assert.deepEqual(seen, JSON.parse(readFileSync(goldenFile, "utf8")));
+});
+
+const color = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
+
+test("unsaved CSS typed in the editor shows in the page, and reloading restores the file", { skip }, async () => {
+  const css = readFileSync(`${fixture}/css/shop.css`, "utf8") + "\n.name { color: rgb(1, 2, 3); }\n";
+  await page.evaluate((text) => (window as any).inspector.applyCss("test-fixtures/php-site/css/shop.css", text), css);
+  assert.equal(await color("span.name"), "rgb(1, 2, 3)");
+  // The @import inside the live copy still resolves against the stylesheet's own address.
+  await page.waitForFunction(() => getComputedStyle(document.body).marginTop === "16px");
+  await page.evaluate(() => (window as any).inspector.reloadStyles());
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("span.name")!).color !== "rgb(1, 2, 3)");
+});

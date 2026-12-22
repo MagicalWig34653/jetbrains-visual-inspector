@@ -5,6 +5,7 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlTag
+import io.github.magicalwig34653.visualinspector.css.PhpBlocks
 
 /** Maps an editor caret to the `data-vi-src` offset of the enclosing HTML tag (the offset of its `<`). */
 object HighlightTarget {
@@ -20,11 +21,9 @@ object HighlightTarget {
         return PsiTreeUtil.getParentOfType(leaf, XmlTag::class.java, false)?.textRange?.startOffset
     }
 
-    private val PHP_BLOCK = Regex("""<\?.*?(\?>|\z)""", RegexOption.DOT_MATCHES_ALL)
-
     /** The file's text as HTML, PHP blocks blanked to the same length so that offsets stay file offsets. */
     private fun markupOnly(file: PsiFile): PsiFile = PsiFileFactory.getInstance(file.project)
-        .createFileFromText("markup.html", HTMLLanguage.INSTANCE, PHP_BLOCK.replace(file.text) { " ".repeat(it.value.length) })!!
+        .createFileFromText("markup.html", HTMLLanguage.INSTANCE, PhpBlocks.blank(file.text))!!
 
     /** Instance to emphasize after [current] among [count] (unknown count: just count up from 0). */
     fun nextIndex(current: Int?, count: Int?): Int {
@@ -37,6 +36,7 @@ object HighlightTarget {
 object HighlightMessages {
     const val NO_PREVIEW = "No Visual Inspector preview is open. Open the tool window and use \"Open Current HTML File in Visual Inspector\"."
     const val NO_TAG = "The caret is not inside an HTML tag that has a source location."
+    const val NO_RULE = "The caret is not inside a CSS rule."
     fun notInPage(rel: String) =
         "The page in the preview has no elements from $rel. Open a page that shows this file. Vue needs the " +
             "development server; PHP needs Tools > Copy PHP Server Command for Visual Inspector."

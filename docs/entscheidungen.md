@@ -16,3 +16,6 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 | 2026-12-22 | Ein Klick öffnet weiter das Markup; die CSS-Regeln des Elements stehen als Liste unter der Vorschau (ADR 0013) | Ein Klick hat ein Ziel, CSS hat oft mehrere Regeln |
 | 2026-12-22 | CSS erscheint beim Tippen in der Vorschau, PHP/HTML beim Speichern (ADR 0013) | PHP liest von der Platte; CSS kann ohne Datei ersetzt werden |
 | 2026-12-22 | `plugin.xml` nennt `com.intellij.xml` als optionale Abhängigkeit, nicht den Alias `com.intellij.modules.xml` | Nur so ist der Verifier auf dem Mac und in PhpStorm 2026.2 grün |
+| 2026-12-22 | Die Regelliste merkt sich jede Regel als mitwandernde Markierung im Dokument, statt die Seite neu zu befragen | Trifft die Regel auch nach Tippen, Speichern und geändertem Selektor |
+| 2026-12-22 | CSS in `<style>`/`style` einer PHP-Seite bleibt „erst beim Speichern“ (dokumentiert, nicht live) | Teil der PHP-Datei, die PHP von der Platte liest (ADR 0013) |
+| 2026-12-22 | Der Inspect-Knopf nennt seinen Zustand im Text („Inspect: on/off“) | Das IDE-Theme zeichnet den gedrückten Umschalter wie jeden Knopf |

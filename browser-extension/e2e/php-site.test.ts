@@ -183,3 +183,25 @@ test("unsaved CSS typed in the editor shows in the page, and reloading restores 
   await page.evaluate(() => (window as any).inspector.reloadStyles());
   await page.waitForFunction(() => getComputedStyle(document.querySelector("span.name")!).color !== "rgb(1, 2, 3)");
 });
+
+test("after live CSS moves the layout, frames follow their elements and the hover frame goes", { skip }, async () => {
+  await start();
+  await page.hover("span.name >> nth=1");
+  await page.evaluate(() => (window as any).inspector.highlightSelector("span.name"));
+  const css = readFileSync(`${fixture}/css/shop.css`, "utf8") + "\n.name { display: block; margin-top: 60px; }\n";
+  await page.evaluate((text) => (window as any).inspector.applyCss("test-fixtures/php-site/css/shop.css", text), css);
+  // The @import of the live copy arrives a moment later and moves everything once more.
+  await page.waitForFunction(() => getComputedStyle(document.body).marginTop === "16px");
+  await page.waitForTimeout(100);
+  const found = await page.evaluate(() => {
+    const host = [...document.documentElement.children].find((el) => el.shadowRoot)!;
+    const top = (el: Element) => Math.round(el.getBoundingClientRect().top);
+    return {
+      elements: [...document.querySelectorAll("span.name")].map(top),
+      frames: [...host.shadowRoot!.querySelectorAll(".box.hl")].map(top),
+      hover: getComputedStyle(host.shadowRoot!.querySelector(".box:not(.hl)")!).display,
+    };
+  });
+  assert.deepEqual(found.frames, found.elements);
+  assert.equal(found.hover, "none");
+});

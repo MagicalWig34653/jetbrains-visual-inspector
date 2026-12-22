@@ -70,7 +70,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   tip.style.display = "none";
   root.append(hoverBox, tip);
   shadow.append(style, root);
-  const hlBoxes: HTMLElement[] = [];
+  const hlBoxes: { box: HTMLElement; el: Element }[] = [];
 
   const mapped = (el: Element) => findMapped(el, adapters);
   // Adapters read element state no selector can express, so with them every element is a candidate.
@@ -150,7 +150,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   }
 
   function clearHighlights(): void {
-    for (const b of hlBoxes) b.remove();
+    for (const { box } of hlBoxes) box.remove();
     hlBoxes.length = 0;
   }
 
@@ -180,8 +180,20 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
       box.className = entry.emphasized ? "box hl em" : "box hl";
       place(box, entry.el);
       root.append(box);
-      hlBoxes.push(box);
+      hlBoxes.push({ box, el: entry.el });
     }
+  }
+
+  /** Changed styles move elements: frames follow, and the hover frame waits for the next pointer move. */
+  function applyLive(path: string, text: string): void {
+    applyCss(path, text);
+    hideHover();
+    replaceFrames();
+  }
+
+  /** Also runs when a resource arrives (an @import of the live copy, an image), which moves elements too. */
+  function replaceFrames(): void {
+    for (const { box, el } of hlBoxes) place(box, el);
   }
 
   function receive(raw: string): void {
@@ -226,12 +238,14 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     setInspectMode(false);
     disposed = true;
     win.removeEventListener("click", onClick, true);
+    doc.removeEventListener?.("load", replaceFrames, true);
     unsubscribe?.();
     clearHighlights();
     host.remove();
   }
 
   win.addEventListener("click", onClick, true);
+  doc.addEventListener?.("load", replaceFrames, true); // element loads never reach the window
   (doc.documentElement ?? doc.body).append(host);
   try {
     unsubscribe = transport.subscribe?.(receive);
@@ -241,5 +255,5 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   const hello = buildHello();
   if (hello) safeSend(hello);
 
-  return { setInspectMode, isInspectMode: () => inspect, paths, receive, highlightSelector, applyCss, reloadStyles, dispose };
+  return { setInspectMode, isInspectMode: () => inspect, paths, receive, highlightSelector, applyCss: applyLive, reloadStyles, dispose };
 }

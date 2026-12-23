@@ -25,7 +25,7 @@ class StyleResolverTest {
     )
 
     @Test fun externalRulesInCascadeOrderSkippingCommentsAndInactiveMedia() = assertEquals(
-        listOf(".name  @media (min-width: 200px) | css/shop.css:14", ".name | css/shop.css:9"),
+        listOf(".name  @media (min-width: 200px) | css/shop.css:14", ".name | css/shop.css:9", "span | css/base.css:2"),
         entries(golden["name"].toString()),
     )
 
@@ -36,7 +36,7 @@ class StyleResolverTest {
 
     @Test fun webRootIsFoundFromThePageFilesWhenTheServerDidNotSayIt() {
         val raw = golden["name"].asJsonObject.deepCopy().apply { remove("docroot") }.toString()
-        assertEquals(listOf(".name  @media (min-width: 200px) | css/shop.css:14", ".name | css/shop.css:9"), entries(raw))
+        assertEquals(listOf(".name  @media (min-width: 200px) | css/shop.css:14", ".name | css/shop.css:9", "span | css/base.css:2"), entries(raw))
     }
 
     @Test fun aStylesheetOutsideTheProjectOrNotCssIsNeverOpened() {

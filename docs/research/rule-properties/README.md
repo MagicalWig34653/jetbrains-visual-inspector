@@ -10,5 +10,6 @@ pink frames were added afterwards and are not part of the plugin.
 | --- | --- |
 | `1-property-*.png` | `.name` shows `font-weight: 600`, line 10, computed 600; the click put the caret on `shop.css:10` |
 | `2-overridden-*.png` | `font-weight: 400` of the weaker rule `span` is struck through, computed stays 600 |
+| `3-narrow-*.png` | At the default tool window width the properties stand below the rules |
 
 Not checked in a visible IDE, nor in WebStorm by hand.

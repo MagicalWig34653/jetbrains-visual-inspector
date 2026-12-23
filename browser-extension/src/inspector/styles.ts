@@ -14,6 +14,17 @@ export interface RuleRef {
   href?: string;
   src?: string;
   media?: string;
+  /** Longhand properties the browser holds for this rule. */
+  set: string[];
+  /** Those of them another declaration overrides on this element. */
+  lost: string[];
+  /** The rule does not style the element itself right now (pseudo element, or a state such as `:focus`). */
+  inactive?: boolean;
+}
+
+export interface RuleState {
+  set: string[];
+  lost: string[];
 }
 
 export interface StylesReport {
@@ -28,9 +39,30 @@ export interface StylesReport {
   inline: boolean;
   /** Strongest first. */
   rules: RuleRef[];
+  /** The same for the `style` attribute. */
+  inlineState?: RuleState;
+  /** Shorthands whose longhands all occur above, with the longhands the browser expands them to. */
+  shorthands: Record<string, string[]>;
+  /** Computed values of the element for every property above. */
+  computed: Record<string, string>;
 }
 
 const MAX_RULES = 40;
+const MAX_PROPERTIES = 200;
+const MAX_COMPUTED = 400;
+const MAX_VALUE = 200;
+const SHORTHANDS = (
+  "all animation background background-position border border-block border-block-color border-block-end " +
+  "border-block-start border-block-style border-block-width border-bottom border-color border-image " +
+  "border-inline border-inline-color border-inline-end border-inline-start border-inline-style " +
+  "border-inline-width border-left border-radius border-right border-style border-top border-width " +
+  "column-rule columns contain-intrinsic-size container flex flex-flow font font-synthesis font-variant gap " +
+  "grid grid-area grid-column grid-row grid-template inset inset-block inset-inline list-style margin " +
+  "margin-block margin-inline mask offset outline overflow overscroll-behavior padding padding-block " +
+  "padding-inline place-content place-items place-self scroll-margin scroll-margin-block " +
+  "scroll-margin-inline scroll-padding scroll-padding-block scroll-padding-inline text-decoration " +
+  "text-emphasis text-wrap transition white-space"
+).split(" ");
 const MAX_WALKED = 20000;
 const LIVE = "data-vi-live";
 // Pseudo elements and user-action states: the rule still belongs to the element, so they always match here.
@@ -88,14 +120,62 @@ function compose(parent: string, selector: string): string {
   return selector.includes("&") ? selector.replaceAll("&", `:is(${parent})`) : `:is(${parent}) ${selector}`;
 }
 
-interface Found extends RuleRef {
+interface Found extends Omit<RuleRef, "set" | "lost" | "inactive"> {
+  weight: number;
+  order: number;
+  style: CSSStyleDeclaration;
+  layer: number[];
+  /** Specificity of the selectors that match the element right now; -1 when none does. */
+  active: number;
+}
+
+/** What decides between two declarations of one property. */
+interface Rank {
+  important: boolean;
+  inline: boolean;
+  layer: number[];
   weight: number;
   order: number;
 }
 
-export function collectRules(el: Element, sheets: Iterable<CSSStyleSheet> = document.styleSheets): RuleRef[] {
+/** Positive when `a` beats `b` in the cascade. */
+function compare(a: Rank, b: Rank): number {
+  if (a.important !== b.important) return a.important ? 1 : -1;
+  const direction = a.important ? -1 : 1;
+  if (a.inline !== b.inline) return a.inline ? 1 : -1;
+  for (let i = 0; i < Math.max(a.layer.length, b.layer.length); i++) {
+    // Outside a layer is stronger than inside one; `!important` turns the layer order around.
+    const difference = (a.layer[i] ?? Number.MAX_SAFE_INTEGER) - (b.layer[i] ?? Number.MAX_SAFE_INTEGER);
+    if (difference) return difference * direction;
+  }
+  return a.weight - b.weight || a.order - b.order;
+}
+
+function propertiesOf(style: CSSStyleDeclaration): string[] {
+  return Array.from(style).slice(0, MAX_PROPERTIES);
+}
+
+export function collectRules(
+  el: Element,
+  sheets: Iterable<CSSStyleSheet> = document.styleSheets,
+): { rules: RuleRef[]; inlineState?: RuleState } {
   const found: Found[] = [];
   let walked = 0;
+  const layers = new Map<string, number>();
+  let anonymous = 0;
+
+  /** The rank path of a layer inside `parent`; layers are ordered by their first appearance. */
+  function layerOf(name: string, parent: { name: string; rank: number[] }): { name: string; rank: number[] } {
+    let full = parent.name;
+    const rank = [...parent.rank];
+    for (const part of name ? name.split(".") : [`#${++anonymous}`]) {
+      full = `${full}.${part}`;
+      if (!layers.has(full)) layers.set(full, layers.size);
+      rank.push(layers.get(full)!);
+    }
+    return { name: full, rank };
+  }
+  const unlayered = { name: "", rank: [] as number[] };
 
   function sheetRef(sheet: CSSStyleSheet): { href: string } | { src: string } | null {
     const owner = sheet.ownerNode as Element | null;
@@ -109,7 +189,7 @@ export function collectRules(el: Element, sheets: Iterable<CSSStyleSheet> = docu
     return at ? { src: `${at.path}:${at.offset}` } : null;
   }
 
-  function walkSheet(sheet: CSSStyleSheet, active: boolean, media?: string): void {
+  function walkSheet(sheet: CSSStyleSheet, active: boolean, media?: string, layer = unlayered): void {
     const ref = sheetRef(sheet);
     let rules: CSSRuleList;
     try {
@@ -119,7 +199,7 @@ export function collectRules(el: Element, sheets: Iterable<CSSStyleSheet> = docu
     }
     const seen = new Map<string, number>();
 
-    function walk(list: CSSRuleList, chain: string[], parent: string, on: boolean, query?: string): void {
+    function walk(list: CSSRuleList, chain: string[], parent: string, on: boolean, query?: string, within = layer): void {
       for (const rule of list as unknown as Iterable<any>) {
         if (++walked > MAX_WALKED) return;
         if (typeof rule.selectorText === "string") {
@@ -133,17 +213,22 @@ export function collectRules(el: Element, sheets: Iterable<CSSStyleSheet> = docu
             if (hit.length) {
               found.push({
                 selector: next, nth, ...ref, ...(query ? { media: query } : {}),
-                weight: Math.max(...hit.map(specificity)), order: found.length,
+                weight: Math.max(...hit.map(specificity)), order: found.length, style: rule.style, layer: within.rank,
+                active: Math.max(-1, ...hit.filter((part) => matchesNow(el, part)).map(specificity)),
               });
             }
           }
-          if (rule.cssRules?.length) walk(rule.cssRules, next, full, on, query);
+          if (rule.cssRules?.length) walk(rule.cssRules, next, full, on, query, within);
         } else if (rule.styleSheet) {
-          walkSheet(rule.styleSheet, on && applies(rule.media?.mediaText), query);
+          const imported = typeof rule.layerName === "string" ? layerOf(rule.layerName, within) : within;
+          walkSheet(rule.styleSheet, on && applies(rule.media?.mediaText), query, imported);
+        } else if (on && rule.nameList) {
+          for (const name of rule.nameList) layerOf(name, within);
         } else if (rule.cssRules) {
           const mediaText: string | undefined = rule.media?.mediaText;
           const supported = mediaText !== undefined || rule.containerName !== undefined || supports(rule.conditionText);
-          walk(rule.cssRules, chain, parent, on && applies(mediaText) && supported, mediaText || query);
+          const inner = on && rule.constructor.name === "CSSLayerBlockRule" ? layerOf(rule.name, within) : within;
+          walk(rule.cssRules, chain, parent, on && applies(mediaText) && supported, mediaText || query, inner);
         }
       }
     }
@@ -155,7 +240,62 @@ export function collectRules(el: Element, sheets: Iterable<CSSStyleSheet> = docu
     if (!sheet.disabled) walkSheet(sheet, applies(sheet.media?.mediaText), sheet.media?.mediaText || undefined);
   }
   found.sort((a, b) => b.weight - a.weight || b.order - a.order);
-  return found.slice(0, MAX_RULES).map(({ weight: _weight, order: _order, ...rule }) => rule);
+
+  const inline = (el as HTMLElement).style;
+  const winners = new Map<string, { rank: Rank; owner: CSSStyleDeclaration }>();
+  const enter = (style: CSSStyleDeclaration, rank: Omit<Rank, "important">) => {
+    for (const name of propertiesOf(style)) {
+      const next = { ...rank, important: style.getPropertyPriority(name) === "important" };
+      const best = winners.get(name);
+      if (!best || compare(next, best.rank) > 0) winners.set(name, { rank: next, owner: style });
+    }
+  };
+  for (const rule of found) {
+    if (rule.active >= 0) enter(rule.style, { inline: false, layer: rule.layer, weight: rule.active, order: rule.order });
+  }
+  if (inline) enter(inline, { inline: true, layer: [], weight: 0, order: 0 });
+
+  const stateOf = (style: CSSStyleDeclaration, active: boolean): RuleState => {
+    const set = propertiesOf(style);
+    return { set, lost: active ? set.filter((name) => winners.get(name)!.owner !== style) : [] };
+  };
+  return {
+    rules: found.slice(0, MAX_RULES).map(({ weight: _weight, order: _order, style, layer: _layer, active, ...rule }) => ({
+      ...rule,
+      ...stateOf(style, active >= 0),
+      ...(active >= 0 ? {} : { inactive: true }),
+    })),
+    ...(el.hasAttribute("style") && inline ? { inlineState: stateOf(inline, true) } : {}),
+  };
+}
+
+function matchesNow(el: Element, selector: string): boolean {
+  try {
+    return el.matches(selector);
+  } catch {
+    return false;
+  }
+}
+
+/** Shorthands that can be judged from `present`, and the computed value of everything. */
+function values(el: Element, present: Set<string>): Pick<StylesReport, "shorthands" | "computed"> {
+  const scratch = document.createElement("div").style;
+  const shorthands: Record<string, string[]> = {};
+  for (const name of SHORTHANDS) {
+    scratch.cssText = "";
+    scratch.setProperty(name, "initial");
+    const longhands = Array.from(scratch);
+    if (longhands.length && longhands.length <= MAX_PROPERTIES && longhands.every((l) => present.has(l))) {
+      shorthands[name] = longhands;
+    }
+  }
+  const style = getComputedStyle(el);
+  const computed: Record<string, string> = {};
+  for (const name of [...Object.keys(shorthands), ...present].slice(0, MAX_COMPUTED)) {
+    const value = style.getPropertyValue(name).trim();
+    if (value) computed[name] = value.slice(0, MAX_VALUE);
+  }
+  return { shorthands, computed };
 }
 
 function applies(mediaText: string | undefined): boolean {
@@ -185,6 +325,8 @@ export function stylesReport(el: Element, sources: string[]): StylesReport {
   const at = locationOf(el);
   const label = labelOf(el);
   const root = docroot();
+  const collected = collectRules(el);
+  const present = new Set([...collected.rules, ...(collected.inlineState ? [collected.inlineState] : [])].flatMap((r) => r.set));
   return {
     tag: el.tagName.toLowerCase(),
     ...(label ? { label } : {}),
@@ -192,7 +334,8 @@ export function stylesReport(el: Element, sources: string[]): StylesReport {
     sources: sources.slice(0, 50),
     ...(at ? { element: `${at.path}:${at.offset}` } : {}),
     inline: el.hasAttribute("style"),
-    rules: collectRules(el),
+    ...collected,
+    ...values(el, present),
   };
 }
 

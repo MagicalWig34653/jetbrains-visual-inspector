@@ -19,3 +19,4 @@ record supersedes them.
 | [0011](0011-php-support-in-plugin.md) | PHP support ships with the plugin | Accepted |
 | [0012](0012-vue-adapter.md) | Vue adapter, component-level mapping | Accepted |
 | [0013](0013-css-navigation-and-live-styles.md) | CSS navigation and live styles | Accepted |
+| [0014](0014-rule-properties.md) | Properties of the chosen CSS rule | Accepted |

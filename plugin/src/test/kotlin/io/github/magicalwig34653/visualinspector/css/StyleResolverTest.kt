@@ -25,7 +25,7 @@ class StyleResolverTest {
     )
 
     @Test fun externalRulesInCascadeOrderSkippingCommentsAndInactiveMedia() = assertEquals(
-        listOf(".name  @media (min-width: 200px) | css/shop.css:14", ".name | css/shop.css:9"),
+        listOf(".name  @media (min-width: 200px) | css/shop.css:14", ".name | css/shop.css:9", "span | css/base.css:2"),
         entries(golden["name"].toString()),
     )
 
@@ -36,7 +36,7 @@ class StyleResolverTest {
 
     @Test fun webRootIsFoundFromThePageFilesWhenTheServerDidNotSayIt() {
         val raw = golden["name"].asJsonObject.deepCopy().apply { remove("docroot") }.toString()
-        assertEquals(listOf(".name  @media (min-width: 200px) | css/shop.css:14", ".name | css/shop.css:9"), entries(raw))
+        assertEquals(listOf(".name  @media (min-width: 200px) | css/shop.css:14", ".name | css/shop.css:9", "span | css/base.css:2"), entries(raw))
     }
 
     @Test fun aStylesheetOutsideTheProjectOrNotCssIsNeverOpened() {
@@ -71,5 +71,45 @@ class StyleResolverTest {
         val blanked = PhpBlocks.blank(text)
         assertEquals(text.length, blanked.length)
         assertEquals("<p></p><u>", blanked.replace(Regex("\\s+"), ""))
+    }
+
+    private fun declarations(entry: StyleEntry): List<String> = entry.declarations.map {
+        "${it.name}: ${it.value} | ${it.line}" + (if (it.overridden) " | overridden" else "") + (it.computed?.let { c -> " | $c" } ?: "")
+    }
+
+    @Test fun eachRuleShowsItsPropertiesWithLineOverridingAndComputedValue() {
+        val entries = resolver.resolve(StylesReport.parse(golden["name"].toString())!!)
+        assertEquals(listOf("font-weight: 600 | 10 | 600"), declarations(entries[1]))
+        assertEquals(listOf("font-weight: 400 | 2 | overridden | 600"), declarations(entries[2]))
+    }
+
+    @Test fun inlineStyleAndEmbeddedRulesShowTheirPropertiesAsWritten() {
+        val entries = resolver.resolve(StylesReport.parse(golden["lead"].toString())!!)
+        assertEquals(listOf("margin: 0 0 8px | 21 | 0px 0px 8px"), declarations(entries[0]))
+        assertEquals(listOf("color: #1d4f91 | 14 | rgb(29, 79, 145)"), declarations(entries[1]))
+    }
+
+    @Test fun declarationsSkipCommentsStringsAndNestedRules() {
+        val css = "a, .x {\n  /* c: d; */\n  content: \"};\";\n  --Mixed: 1;\n  & b { color: red; }\n  Background : url(a;b.png) !important\n}\n.y { top: 0 }"
+        assertEquals(
+            listOf("content: \"};\"", "--Mixed: 1", "background: url(a;b.png) !important"),
+            CssRules.declarations(css, 0).map { "${it.name}: ${it.value}" },
+        )
+        assertEquals(css.indexOf("Background"), CssRules.declarations(css, 0).last().offset)
+    }
+
+    @Test fun aShorthandIsOverriddenOnlyWhenAllItsLonghandsAre() {
+        val state = Cascade(
+            set = setOf("margin-top", "margin-left", "color"), lost = setOf("margin-top"), inactive = false,
+            shorthands = mapOf("margin" to listOf("margin-top", "margin-left")), computed = emptyMap(),
+        )
+        fun overridden(css: String) = state.describe(CssRules.declarations(css, 0)) { 1 }.map { it.overridden }
+        assertEquals(listOf(false), overridden("a { margin: 0 }"))
+        // Later in the same block wins, unless the earlier one is `!important`.
+        assertEquals(listOf(true, false), overridden("a { margin-left: 0; margin: 1px }"))
+        assertEquals(listOf(false, false), overridden("a { margin-left: 0 !important; margin: 1px }"))
+        assertEquals(listOf(true, false), overridden("a { color: red; color: blue }"))
+        // A name the browser does not hold is not judged.
+        assertEquals(listOf(false), overridden("a { -webkit-thing: 1 }"))
     }
 }

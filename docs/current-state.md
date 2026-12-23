@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
+Last updated: 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
@@ -8,6 +8,17 @@ Phase: 0 and 1 finished. Phase 2 (MVP for static HTML) is functionally done and 
 tests; only the exit criterion's remaining manual/real-engine checks and PhpStorm are open (see
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
+
+## Rule properties (2026-12-23, ADR 0014, branch `brain/css-rule-properties-9d9cfef7`)
+
+Beside the rule list: the properties of the chosen rule as written, overridden ones struck through, computed
+values, a click opens the line. Tests: `browser-extension/e2e/php-site.test.ts` (cascade in a real browser),
+`StyleResolverTest`, `PreviewSyncTest`. Fixture: `css/base.css` line 2 is overridden by `.name`.
+Limits: ADR 0014.
+
+Verified 2026-12-23: `./scripts/verify.sh --full` green on GitHub (Linux, code of `831f4d2`; the Mac build
+queue was full). Run in PhpStorm 2026.3.1 with pictures: `docs/research/rule-properties/`. Not checked in a
+visible IDE, nor in WebStorm by hand.
 
 ## PHP and CSS (2026-12-22, ADR 0013, branch `brain/jbvi-php-css-dreamweaver`)
 

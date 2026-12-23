@@ -15,9 +15,38 @@
           ".hero h1, .hero .lead"
         ],
         "nth": 0,
-        "src": "test-fixtures/php-site/shop.php:238"
+        "src": "test-fixtures/php-site/shop.php:238",
+        "set": [
+          "color"
+        ],
+        "lost": []
       }
-    ]
+    ],
+    "inlineState": {
+      "set": [
+        "margin-top",
+        "margin-right",
+        "margin-bottom",
+        "margin-left"
+      ],
+      "lost": []
+    },
+    "shorthands": {
+      "margin": [
+        "margin-top",
+        "margin-right",
+        "margin-bottom",
+        "margin-left"
+      ]
+    },
+    "computed": {
+      "margin": "0px 0px 8px",
+      "color": "rgb(29, 79, 145)",
+      "margin-top": "0px",
+      "margin-right": "0px",
+      "margin-bottom": "8px",
+      "margin-left": "0px"
+    }
   },
   "name": {
     "tag": "span",
@@ -36,16 +65,42 @@
         ],
         "nth": 1,
         "href": "/css/shop.css",
-        "media": "(min-width: 200px)"
+        "media": "(min-width: 200px)",
+        "set": [
+          "letter-spacing"
+        ],
+        "lost": []
       },
       {
         "selector": [
           ".name"
         ],
         "nth": 0,
-        "href": "/css/shop.css"
+        "href": "/css/shop.css",
+        "set": [
+          "font-weight"
+        ],
+        "lost": []
+      },
+      {
+        "selector": [
+          "span"
+        ],
+        "nth": 0,
+        "href": "/css/base.css",
+        "set": [
+          "font-weight"
+        ],
+        "lost": [
+          "font-weight"
+        ]
       }
-    ]
+    ],
+    "shorthands": {},
+    "computed": {
+      "letter-spacing": "0.32px",
+      "font-weight": "600"
+    }
   },
   "item": {
     "tag": "li",
@@ -63,15 +118,55 @@
           ".products > li:first-child::before"
         ],
         "nth": 0,
-        "href": "/css/shop.css"
+        "href": "/css/shop.css",
+        "set": [
+          "content"
+        ],
+        "lost": [],
+        "inactive": true
       },
       {
         "selector": [
           ".products li"
         ],
         "nth": 0,
-        "href": "/css/shop.css"
+        "href": "/css/shop.css",
+        "set": [
+          "padding-top",
+          "padding-right",
+          "padding-bottom",
+          "padding-left",
+          "border-bottom-width",
+          "border-bottom-style",
+          "border-bottom-color"
+        ],
+        "lost": []
       }
-    ]
+    ],
+    "shorthands": {
+      "border-bottom": [
+        "border-bottom-width",
+        "border-bottom-style",
+        "border-bottom-color"
+      ],
+      "padding": [
+        "padding-top",
+        "padding-right",
+        "padding-bottom",
+        "padding-left"
+      ]
+    },
+    "computed": {
+      "border-bottom": "1px solid rgb(221, 221, 221)",
+      "padding": "4px 0px",
+      "content": "normal",
+      "padding-top": "4px",
+      "padding-right": "0px",
+      "padding-bottom": "4px",
+      "padding-left": "0px",
+      "border-bottom-width": "1px",
+      "border-bottom-style": "solid",
+      "border-bottom-color": "rgb(221, 221, 221)"
+    }
   }
 }

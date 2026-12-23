@@ -124,4 +124,35 @@ class PreviewSyncTest : HeavyPlatformTestCase() {
         list.show("p", emptyList())
         assertEquals("No CSS rules apply to p", list.headerText)
     }
+
+    fun testTheChosenRuleShowsItsPropertiesAndAClickOpensTheirLine() {
+        val css = file("css/props.css", ".name {\n  font-weight: 600;\n}\n")
+        val document = FileDocumentManager.getInstance().getDocument(css)!!
+        val opened = mutableListOf<StyleEntry>()
+        val list = StyleListPanel(testRootDisposable, { document }) { opened += it }
+        val cascade = Cascade(setOf("font-weight"), emptySet(), false, emptyMap(), mapOf("font-weight" to "600"))
+        val declarations = cascade.describe(CssRules.declarations(document.text, 0)) { 1 + document.getLineNumber(it) }
+        list.show("span.name", listOf(
+            StyleEntry(".name", "css/props.css", 0, 1, declarations, cascade),
+            StyleEntry(".gone", null, 0, null),
+        ))
+
+        assertEquals("the strongest rule is chosen at once", "Properties of .name", list.propertiesHeaderText)
+        assertEquals("font-weight: 600   line 2   computed: 600", StyleListPanel.describe(list.properties.model.getElementAt(0)))
+        list.activateProperty(0)
+        assertEquals(document.text.indexOf("font-weight"), opened.last().offset)
+
+        WriteCommandAction.runWriteCommandAction(project) { document.insertString(0, "\n") }
+        assertEquals("font-weight: 600   line 3   computed: 600", StyleListPanel.describe(list.properties.model.getElementAt(0)))
+
+        // A changed value makes the computed one of the last click wrong, so it goes.
+        WriteCommandAction.runWriteCommandAction(project) {
+            val at = document.text.indexOf("600")
+            document.replaceString(at, at + 3, "700")
+        }
+        assertEquals("font-weight: 700   line 3", StyleListPanel.describe(list.properties.model.getElementAt(0)))
+
+        list.list.selectedIndex = 1
+        assertEquals(0, list.properties.model.size)
+    }
 }

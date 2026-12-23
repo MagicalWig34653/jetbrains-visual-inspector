@@ -163,7 +163,53 @@ test("highlight from a CSS rule frames every element it applies to", { skip }, a
   assert.equal(await boxes(), 3);
 });
 
+test("the report says which declarations another rule overrides, and the computed values", { skip }, async () => {
+  await start();
+  const { styles } = await click("span.name >> nth=0");
+  const rule = (selector: string, media?: string) =>
+    styles.rules.find((r: any) => r.selector.join() === selector && r.media === media);
+  assert.deepEqual(rule(".name").lost, []);
+  assert.deepEqual(rule("span").lost, ["font-weight"]);
+  assert.equal(styles.computed["font-weight"], "600");
+});
+
+test("cascade layers, !important, the style attribute and pseudo elements decide what is overridden", { skip }, async () => {
+  await start();
+  await page.evaluate(() => {
+    const style = document.createElement("style");
+    style.setAttribute("data-vi-src", "x.html:0");
+    style.textContent = [
+      "@layer base, theme;",
+      "@layer theme { p.probe { color: red; margin: 0; } }",
+      "@layer base { #probe { color: blue; padding: 1px !important; } }",
+      "p { color: green; margin-top: 3px; padding: 2px; top: 1px !important; }",
+      "p.probe { top: 2px; left: 1px; }",
+      "p::before { content: 'x'; color: black; }",
+    ].join("\n");
+    document.head.append(style);
+    const p = document.createElement("p");
+    p.id = "probe";
+    p.className = "probe";
+    p.style.left = "5px";
+    document.body.append(p);
+    (window as any).styles.length = 0;
+  });
+  await page.click("#probe"); // the inspector only listens to real clicks
+  const rules = JSON.parse(await page.evaluate(() => (window as any).styles.at(-1)));
+  const of = (selector: string) => rules.rules.find((r: any) => r.selector.join() === selector);
+  const lost = (selector: string) => [...of(selector).lost].sort();
+  // Unlayered beats layered, the later layer beats the earlier one, !important reverses both.
+  assert.deepEqual(lost("p"), ["padding-bottom", "padding-left", "padding-right", "padding-top"]);
+  assert.deepEqual(lost("p.probe"), ["left"].concat(["top"]).sort());
+  assert.ok(lost("#probe").includes("color"));
+  assert.ok(!lost("#probe").includes("padding-top"));
+  assert.ok(lost("p.probe") && of("p::before").inactive);
+  assert.deepEqual(rules.inlineState.lost, []);
+  assert.deepEqual(rules.shorthands.margin, ["margin-top", "margin-right", "margin-bottom", "margin-left"]);
+});
+
 test("a click reports the CSS rules of the element", { skip }, async () => {
+  await start();
   const seen: Record<string, unknown> = {};
   for (const [name, selector] of [["lead", "p.lead"], ["name", "span.name >> nth=0"], ["item", "ul.products li >> nth=0"]]) {
     seen[name!] = (await click(selector!)).styles;

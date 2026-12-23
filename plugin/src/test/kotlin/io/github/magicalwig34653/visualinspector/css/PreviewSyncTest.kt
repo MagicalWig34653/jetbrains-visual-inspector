@@ -155,4 +155,14 @@ class PreviewSyncTest : HeavyPlatformTestCase() {
         list.list.selectedIndex = 1
         assertEquals(0, list.properties.model.size)
     }
+
+    fun testInANarrowToolWindowThePropertiesGoBelowTheRules() {
+        val list = StyleListPanel(testRootDisposable, { null }) {}
+        list.setSize(450, 300)
+        list.doLayout()
+        assertTrue("narrow: one below the other, so no row is cut in half", list.stacked)
+        list.setSize(900, 300)
+        list.doLayout()
+        assertFalse("wide: side by side", list.stacked)
+    }
 }

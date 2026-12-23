@@ -14,7 +14,7 @@ belegt, aus allgemeinem Wissen.
 | Code Navigator: CSS-Regeln eines Elements, Sprung zur Zeile (ungeprüft) | **neu:** Liste unter der Vorschau | – |
 | CSS-Designer, Selektoren zum Element („Current“) | **neu:** nur Lesen und Springen | – |
 | CSS-Regel → betroffene Elemente | **neu:** „Highlight“ aus `.css` und `<style>` | – |
-| CSS-Designer, Eigenschaften (gesetzt/berechnet) | fehlt | 1 |
+| CSS-Designer, Eigenschaften (gesetzt/berechnet) | **neu:** nur Lesen und Springen (ADR 0014) | 1 (erledigt) |
 | Leiste „verwandte Dateien“ (Includes, Stylesheets, Skripte) | fehlt | 2 |
 | Fensterbreiten und Media-Query-Leiste | fehlt | 3 |
 | Aus dem HTML/PHP-Code zu den CSS-Regeln des Tags (ungeprüft) | fehlt | 4 |

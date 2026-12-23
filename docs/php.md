@@ -58,6 +58,8 @@ docker run --rm -p 8000:8000 -v "$PWD":/app:ro -w /app/test-fixtures/php-site \
 4. **CSS:** after a click, the list under the preview shows the CSS rules of the element, strongest first; a
    click opens the line (stylesheet, `<style>` block or `style` attribute). "Highlight" with the cursor in a
    CSS rule frames the elements it applies to.
+   Beside the list are the properties of the chosen rule with their computed values, overridden ones struck
+   through; a click opens the property's line (ADR 0014).
 5. **Changes:** CSS in `.css` files shows while you type, and the rows of the rule list keep following their
    rules (line number and target) through typing and saving. CSS inside a PHP or HTML page (`<style>` block or
    `style` attribute) shows when you **save** that file: the page reloads, so click the element again. A row says

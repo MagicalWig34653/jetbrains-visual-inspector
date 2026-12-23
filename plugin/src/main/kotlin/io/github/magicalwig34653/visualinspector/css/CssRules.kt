@@ -123,6 +123,121 @@ object CssRules {
         return rules
     }
 
+    private val NAME = Regex("-{0,2}[A-Za-z_][A-Za-z0-9_-]*")
+
+    /** The declarations of the rule starting at [rule], without those of rules nested in it. */
+    fun declarations(css: String, rule: Int): List<RawDeclaration> {
+        var i = rule
+        var depth = 0
+        while (i < css.length) {
+            val c = css[i]
+            when {
+                css.startsWith("/*", i) -> i = afterComment(css, i)
+                c == '"' || c == '\'' -> i = afterString(css, i)
+                c == '\\' -> i += 2
+                c == '{' && depth == 0 -> return declarationList(css, i + 1, css.length)
+                else -> {
+                    if (c == '(' || c == '[') depth++
+                    if ((c == ')' || c == ']') && depth > 0) depth--
+                    i++
+                }
+            }
+        }
+        return emptyList()
+    }
+
+    /** The declarations inside the `style` attribute starting at [attribute]. */
+    fun inlineDeclarations(page: String, attribute: Int): List<RawDeclaration> {
+        var i = page.indexOf('=', attribute)
+        if (i < 0) return emptyList()
+        i++
+        while (i < page.length && page[i].isWhitespace()) i++
+        if (i >= page.length || page[i] != '"' && page[i] != '\'') return emptyList()
+        val end = page.indexOf(page[i], i + 1)
+        return if (end < 0) emptyList() else declarationList(page, i + 1, end)
+    }
+
+    /** Reads `name: value;` pairs from [from] until [to] or the closing brace of the block. */
+    private fun declarationList(css: String, from: Int, to: Int): List<RawDeclaration> {
+        val found = mutableListOf<RawDeclaration>()
+        val piece = StringBuilder()
+        var start = -1
+        var depth = 0
+        var i = from
+        fun flush() {
+            val colon = piece.indexOf(":")
+            if (colon > 0) {
+                var name = piece.substring(0, colon).trim()
+                val value = piece.substring(colon + 1).trim().replace(Regex("\\s+"), " ")
+                if (NAME.matches(name) && value.isNotEmpty()) {
+                    if (!name.startsWith("--")) name = name.lowercase()
+                    found += RawDeclaration(name, value, start)
+                }
+            }
+            piece.setLength(0)
+            start = -1
+        }
+        while (i < to) {
+            val c = css[i]
+            if (css.startsWith("/*", i)) {
+                i = afterComment(css, i)
+                piece.append(' ')
+                continue
+            }
+            if (start < 0 && !c.isWhitespace() && c != ';' && c != '}') start = i
+            if (c == '"' || c == '\'' || c == '\\') {
+                val next = (if (c == '\\') i + 2 else afterString(css, i)).coerceAtMost(to)
+                piece.append(css, i, next)
+                i = next
+                continue
+            }
+            if (c == '(' || c == '[') depth++
+            if ((c == ')' || c == ']') && depth > 0) depth--
+            when {
+                depth > 0 -> piece.append(c)
+                c == ';' -> flush()
+                c == '}' -> break
+                // A nested rule: what was read so far is its selector.
+                c == '{' -> {
+                    i = afterBlock(css, i, to)
+                    piece.setLength(0)
+                    start = -1
+                    continue
+                }
+                else -> piece.append(c)
+            }
+            i++
+        }
+        flush()
+        return found
+    }
+
+    private fun afterComment(css: String, at: Int): Int = css.indexOf("*/", at + 2).let { if (it < 0) css.length else it + 2 }
+
+    private fun afterString(css: String, quote: Int): Int {
+        var i = quote + 1
+        while (i < css.length && css[i] != css[quote] && css[i] != '\n') i += if (css[i] == '\\') 2 else 1
+        return (i + 1).coerceAtMost(css.length)
+    }
+
+    private fun afterBlock(css: String, brace: Int, to: Int): Int {
+        var open = 0
+        var i = brace
+        while (i < to) {
+            val c = css[i]
+            when {
+                css.startsWith("/*", i) -> i = afterComment(css, i)
+                c == '"' || c == '\'' -> i = afterString(css, i)
+                else -> {
+                    if (c == '{') open++
+                    i++
+                    if (c == '}' && --open == 0) return i
+                }
+            }
+        }
+        return to
+    }
+
     /** Selectors as the browser serializes them differ in quotes, spacing and a few spellings. */
     fun normalize(selector: String): String = selector
         .replace("\"", "").replace("'", "")

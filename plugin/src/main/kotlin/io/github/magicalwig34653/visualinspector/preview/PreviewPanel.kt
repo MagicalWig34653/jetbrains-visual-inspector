@@ -203,7 +203,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             add(JPanel(FlowLayout(FlowLayout.RIGHT, 2, 0)).apply { add(inspectToggle); add(go); add(builtIn) }, BorderLayout.EAST)
         }
         component.add(bar, BorderLayout.NORTH)
-        val split = OnePixelSplitter(true, 0.75f).apply {
+        val split = OnePixelSplitter(true, 0.65f).apply {
             firstComponent = browser.component
             secondComponent = styleList
         }

@@ -19,3 +19,5 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 | 2026-12-22 | Die Regelliste merkt sich jede Regel als mitwandernde Markierung im Dokument, statt die Seite neu zu befragen | Trifft die Regel auch nach Tippen, Speichern und geändertem Selektor |
 | 2026-12-22 | CSS in `<style>`/`style` einer PHP-Seite bleibt „erst beim Speichern“ (dokumentiert, nicht live) | Teil der PHP-Datei, die PHP von der Platte liest (ADR 0013) |
 | 2026-12-22 | Der Inspect-Knopf nennt seinen Zustand im Text („Inspect: on/off“) | Das IDE-Theme zeichnet den gedrückten Umschalter wie jeden Knopf |
+| 2026-12-23 | Eigenschaften der gewählten Regel stehen als zweite Liste neben der Regelliste; die stärkste Regel ist gleich gewählt (ADR 0014) | Jede Regel und jede Eigenschaft bleibt mit einem Klick erreichbar |
+| 2026-12-23 | „Überschrieben“ und berechnete Werte bestimmt die Seite, Namen und Zeilen liest die IDE aus der Datei (ADR 0014) | Nur der Browser kennt die Kaskade; Zeilen nie raten |

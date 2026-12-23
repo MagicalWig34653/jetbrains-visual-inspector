@@ -38,6 +38,7 @@ class StyleListPanel(
     private val propertiesHeader = JBLabel().apply { border = JBUI.Borders.empty(4, 8) }
     private val propertyModel = DefaultListModel<Declaration>()
     val properties = JBList(propertyModel)
+    private val split = OnePixelSplitter(false, 0.5f)
 
     /** Where each row's rule is now: a marker moves with the text while the file is edited or reloaded. */
     private var places: List<Pair<Document, RangeMarker>?> = emptyList()
@@ -71,12 +72,18 @@ class StyleListPanel(
             }
         }
         onActivate(properties, ::activateProperty)
-        val split = OnePixelSplitter(false, 0.5f).apply {
-            firstComponent = column(header, list)
-            secondComponent = column(propertiesHeader, properties)
-        }
+        split.firstComponent = column(header, list)
+        split.secondComponent = column(propertiesHeader, properties)
         add(split, BorderLayout.CENTER)
     }
+
+    /** Side by side halves each row of a narrow tool window, so there the properties go below the rules. */
+    override fun doLayout() {
+        split.orientation = width < JBUI.scale(NARROW)
+        super.doLayout()
+    }
+
+    val stacked: Boolean get() = split.orientation
 
     private fun column(title: JBLabel, content: JList<*>) = JPanel(BorderLayout()).apply {
         add(title, BorderLayout.NORTH)
@@ -187,6 +194,7 @@ class StyleListPanel(
     }
 
     companion object {
+        private const val NARROW = 700
         const val EMPTY = "Click an element in the preview to see its CSS rules here"
 
         private val STRUCK = SimpleTextAttributes(SimpleTextAttributes.STYLE_STRIKEOUT, null)

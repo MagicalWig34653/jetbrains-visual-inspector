@@ -146,7 +146,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                             m is BridgeMessage.Navigate -> PageStatus.opened(m.path, reply, m.label)
                             code != null -> "Error: ${code} (${m::class.simpleName})"
                             m is BridgeMessage.Hello -> "Inspector ready"
-                                                        m is BridgeMessage.Unmappable -> "Unmappable: <${m.tag}> has no source location"
+                            m is BridgeMessage.Unmappable -> "Unmappable: <${m.tag}> has no source location"
                             else -> "Received ${m::class.simpleName}"
                         },
                     )

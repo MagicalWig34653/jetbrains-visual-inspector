@@ -73,6 +73,9 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   root.append(hoverBox, tip);
   shadow.append(style, root);
   const hlBoxes: { box: HTMLElement; el: Element }[] = [];
+  /** Element chosen with the keyboard; the pointer takes over again as soon as it moves. */
+  let cursor: Element | null = null;
+  let follow = 0;
 
   const mapped = (el: Element) => findMapped(el, adapters);
   // Adapters read element state no selector can express, so with them every element is a candidate.
@@ -117,6 +120,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
 
   function onMove(event: Event): void {
     if (!event.isTrusted) return;
+    cursor = null;
     pending = targetOf(event);
     if (!frame) frame = win.requestAnimationFrame(paintHover);
   }
@@ -133,7 +137,10 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     event.preventDefault();
     event.stopPropagation();
     const el = targetOf(event);
-    if (!el) return;
+    if (el) select(el);
+  }
+
+  function select(el: Element): void {
     const message = buildSelection(el, () => allMapped() as Iterable<Element>, adapters);
     if (message) safeSend(message);
     try {
@@ -141,6 +148,81 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     } catch {
       // neither the page nor a host failure may break the click
     }
+  }
+
+  const ARROWS: Record<string, (el: Element) => Element | null> = {
+    ArrowUp: (el) => (el === doc.body ? null : el.parentElement),
+    ArrowDown: (el) => Array.from(el.children).find(walkable) ?? null,
+    ArrowRight: (el) => sibling(el, 1),
+    ArrowLeft: (el) => sibling(el, -1),
+  };
+
+  const walkable = (el: Element) => el !== host && visible(el);
+
+  function sibling(el: Element, step: number): Element | null {
+    const all = Array.from(el.parentElement?.children ?? []);
+    for (let i = all.indexOf(el) + step; i >= 0 && i < all.length; i += step) {
+      if (walkable(all[i]!)) return all[i]!;
+    }
+    return null;
+  }
+
+  /** Escape removes the frames. In inspect mode Alt+arrows walk the elements and Enter selects like a click. */
+  function onKey(event: KeyboardEvent): void {
+    if (!event.isTrusted) return;
+    if (event.key === "Escape") {
+      clearHighlights();
+      if (cursor) leaveCursor();
+      return;
+    }
+    if (!inspect) return;
+    const move = event.altKey ? ARROWS[event.key] : undefined;
+    if (move) {
+      const next = cursor?.isConnected ? move(cursor) : Array.from(doc.body.children).find(walkable);
+      if (next) showCursor(next);
+    } else if (event.key === "Enter" && cursor?.isConnected) {
+      select(cursor);
+    } else {
+      if (event.key !== "Alt" && cursor) leaveCursor();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function showCursor(el: Element): void {
+    cursor = el;
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    pending = el;
+    if (frame) win.cancelAnimationFrame(frame);
+    paintHover();
+  }
+
+  function leaveCursor(): void {
+    cursor = null;
+    hideHover();
+  }
+
+  /** Scrolling and resizing move elements under their frames. */
+  function onViewChange(): void {
+    if (follow) return;
+    follow = win.requestAnimationFrame(() => {
+      follow = 0;
+      replaceFrames();
+      if (cursor?.isConnected) showCursor(cursor);
+      else hideHover();
+    });
+  }
+
+  function inView(el: Element): boolean {
+    const r = el.getBoundingClientRect();
+    return r.top + r.height > 0 && r.top < win.innerHeight && r.left + r.width > 0 && r.left < win.innerWidth;
+  }
+
+  /** A highlight nobody can see is no highlight: brings the first framed element into view if none is. */
+  function reveal(elements: Element[]): void {
+    const shown = elements.filter(visible);
+    if (!shown.some(inView)) shown[0]?.scrollIntoView({ block: "center", inline: "nearest" });
   }
 
   function safeSend(message: string): void {
@@ -163,6 +245,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     frameElements(found.flatMap((roots, i) => roots.map((el) => ({ el, emphasized: i === emphasized }))));
     report(found.filter((roots) => roots.some(visible)).length);
     if (emphasized >= 0) found[emphasized]?.[0]?.scrollIntoView({ block: "center", inline: "nearest" });
+    else reveal(found.flat());
   }
 
   function highlightSelector(selector: string): void {
@@ -176,6 +259,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     }
     frameElements(found.map((el) => ({ el, emphasized: false })));
     report(found.filter(visible).length);
+    reveal(found);
   }
 
   function visible(el: Element): boolean {
@@ -234,6 +318,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   function setInspectMode(on: boolean): void {
     if (disposed || on === inspect) return;
     inspect = on;
+    cursor = null;
     try {
       transport.modeChanged?.(on);
     } catch {
@@ -255,6 +340,10 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     setInspectMode(false);
     disposed = true;
     win.removeEventListener("click", onClick, true);
+    win.removeEventListener("keydown", onKey, true);
+    win.removeEventListener("resize", onViewChange);
+    win.removeEventListener("scroll", onViewChange, true);
+    if (follow) win.cancelAnimationFrame(follow);
     doc.removeEventListener?.("load", replaceFrames, true);
     unsubscribe?.();
     clearHighlights();
@@ -262,6 +351,9 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   }
 
   win.addEventListener("click", onClick, true);
+  win.addEventListener("keydown", onKey, true);
+  win.addEventListener("resize", onViewChange);
+  win.addEventListener("scroll", onViewChange, true); // inner scroll areas do not bubble
   doc.addEventListener?.("load", replaceFrames, true); // element loads never reach the window
   (doc.documentElement ?? doc.body).append(host);
   try {

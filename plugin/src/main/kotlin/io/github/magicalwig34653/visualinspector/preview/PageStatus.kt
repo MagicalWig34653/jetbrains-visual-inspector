@@ -28,7 +28,7 @@ object PageStatus {
             "Nothing is answering at $server. Start your web server, then press Go. " +
                 "For PHP: Tools > Copy PHP Server Command for Visual Inspector."
         } else {
-            "$server did not load the page. Check that your web server is running and the address is right, then press Go."
+            "$server did not load the page. Check the server and the address. Then press Go."
         }
     }
 }

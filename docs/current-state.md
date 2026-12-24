@@ -13,6 +13,14 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 
 First release prepared: plugin version, `CHANGELOG.md`, README and the plugin description.
 
+The GitHub release `v0.1.0` is **not published**: `.claude/hooks/guard-bash.mjs` blocks `gh release create`
+and `CLAUDE.md` says "No Marketplace publishing or releases". Open owner decision: publish by hand, or
+change that rule. By hand, from an up-to-date `main`:
+
+```bash
+awk '/^## 0.1.0/{f=1;next} f' CHANGELOG.md | gh release create v0.1.0 --target "$(git rev-parse origin/main)" --title "Visual Inspector 0.1.0" --notes-file -
+```
+
 ## Rule properties (2026-12-23, ADR 0014, branch `brain/css-rule-properties-9d9cfef7`)
 
 Beside the rule list: the properties of the chosen rule as written, overridden ones struck through, computed

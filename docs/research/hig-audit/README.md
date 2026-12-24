@@ -16,7 +16,7 @@ Gut: hell und dunkel in den angesehenen Bildern lesbar; die Meldung „Seite nic
 
 ### Blocker
 
-**B1 · Kopfzeile: In sehr schmalem Fenster verschwindet das Adressfeld ganz.** [Bild] `1-adressfeld-weg-sehr-schmal.png` (dunkel; hell ebenso aufgenommen). Bei rund 320 px bleiben nur „Inspect: on“, „Go“, „Built-in server“; die Meldung sagt „press Go“, die Adresse ist weder sichtbar noch änderbar. Schon in Standardbreite ist sie abgeschnitten (`../rule-properties/3-narrow-light.png`). H2, H48. Nur bei schmalem Fenster; in `docs/current-state.md` schon als offen notiert.
+**B1 · Kopfzeile: In sehr schmalem Fenster verschwindet das Adressfeld ganz.** [Bild] `1-adressfeld-weg-sehr-schmal-markiert.png` (dunkel; hell ebenso aufgenommen). Bei rund 320 px bleiben nur „Inspect: on“, „Go“, „Built-in server“; die Meldung sagt „press Go“, die Adresse ist weder sichtbar noch änderbar. Schon in Standardbreite ist sie abgeschnitten (`../rule-properties/3-narrow-light.png`). H2, H48. Nur bei schmalem Fenster; in `docs/current-state.md` schon als offen notiert.
 
 ### Hoch
 
@@ -30,17 +30,17 @@ Gut: hell und dunkel in den angesehenen Bildern lesbar; die Meldung „Seite nic
 
 **H-5 · Adresse ohne `http://` wird abgewiesen, per Dialog.** [Code] `PreviewUrlPolicy.kt` verlangt das Schema; `localhost:8000/shop.php` öffnet „Only http://localhost and http://127.0.0.1 URLs can be previewed.“ (`PreviewPanel.kt:296`), obwohl der Rechnername stimmt. Kein Hinweis am Feld, keine Ergänzung. H39, H42, H43, H49.
 
-**H-6 · Nicht vertraute Seite: Der entscheidende Knopf steht unten rechts, die Seite sieht normal aus.** [Code] + [Bild] Ohne „Trust this origin“ tut ein Klick nichts; Erklärung und Knopf stehen nur in der einzeiligen Fußzeile (`PreviewPanel.kt:241,274`), die bei Schmalheit abschneidet und von Meldungen verdeckt wird (`4-meldung-verdeckt-knopf.png`). „Origin“ wird nicht erklärt. Der Zustand selbst ist nicht fotografiert. H7, H1, H53.
+**H-6 · Nicht vertraute Seite: Der entscheidende Knopf steht unten rechts, die Seite sieht normal aus.** [Code] + [Bild] Ohne „Trust this origin“ tut ein Klick nichts; Erklärung und Knopf stehen nur in der einzeiligen Fußzeile (`PreviewPanel.kt:241,274`), die bei Schmalheit abschneidet und von Meldungen verdeckt wird (`4-meldung-verdeckt-knopf-markiert.png`). „Origin“ wird nicht erklärt. Der Zustand selbst ist nicht fotografiert. H7, H1, H53.
 
 **H-7 · Klicken in der Vorschau praktisch nur mit Maus.** [Code] Überfahren und Klicken wählen das Element; eine Tastaturbedienung zum Durchgehen der Elemente gibt es nicht (nur fokussierbare Links/Felder lösen mit Enter einen Klick aus). Die Gegenrichtung (Editor → Vorschau, Regelliste mit Enter) geht per Tastatur. VoiceOver nicht geprüft. H25.
 
 ### Mittel
 
-**M-1 · Zwei große leere Kästen unter der Vorschau.** [Bild] `2-leere-listen.png`: Regel- und Eigenschaftenliste stehen ohne Inhalt da und nehmen rund ein Drittel der Höhe, auch wenn die Seite gar nicht geladen ist. Darüber steht weiter „Click an element in the preview …“. H1, H45.
+**M-1 · Zwei große leere Kästen unter der Vorschau.** [Bild] `2-leere-listen-markiert.png`: Regel- und Eigenschaftenliste stehen ohne Inhalt da und nehmen rund ein Drittel der Höhe, auch wenn die Seite gar nicht geladen ist. Darüber steht weiter „Click an element in the preview …“. H1, H45.
 
-**M-2 · Dieselbe Meldung zweimal, die zweite abgeschnitten.** [Bild] `3-meldung-doppelt-abgeschnitten.png`: Der Text der Vorschau erscheint wortgleich als Warnblase und endet dort mit „… for Visual...“. H48, H52.
+**M-2 · Dieselbe Meldung zweimal, die zweite abgeschnitten.** [Bild] `3-meldung-doppelt-abgeschnitten-markiert.png`: Der Text der Vorschau erscheint wortgleich als Warnblase und endet dort mit „… for Visual...“. H48, H52.
 
-**M-3 · Warnblase verdeckt Statuszeile und „Revoke trust“.** [Bild] `4-meldung-verdeckt-knopf.png`. H3.
+**M-3 · Warnblase verdeckt Statuszeile und „Revoke trust“.** [Bild] `4-meldung-verdeckt-knopf-markiert.png`. H3.
 
 **M-4 · Hinweisschild in der Vorschau verdeckt Inhalt.** [Bild] `../rule-properties/2-overridden-dark.png`: `span.name shop.php` liegt über der Zeile „Coffee“ und bleibt nach dem Klick stehen. [Code] Am oberen Seitenrand liegt es auf dem Element selbst, am rechten Rand läuft es hinaus. H3, H48.
 
@@ -61,7 +61,7 @@ Gut: hell und dunkel in den angesehenen Bildern lesbar; die Meldung „Seite nic
 ### Nit
 
 - **N-1** Kein eigenes Symbol: graues Stecker-Symbol in der Plugin-Liste, Platzhalterzeichen in der Seitenleiste. [Bild] `../release/1-offered-light.png`; kein `pluginIcon.svg`, kein `icon` in `plugin.xml`. H19.
-- **N-2** Statuszeile klebt ohne Innenabstand am linken Rand, die Listenköpfe haben Abstand. [Bild] `2-leere-listen.png`. H1.
+- **N-2** Statuszeile klebt ohne Innenabstand am linken Rand, die Listenköpfe haben Abstand. [Bild] `2-leere-listen-markiert.png`. H1.
 - **N-3** Im Fehlerzustand ist „Go“ (nächster Schritt) nicht hervorgehoben; der PHP-Befehl ist nur als Menüpfad genannt. Ein eigener Knopf wurde am 24.12. bewusst verworfen (`docs/entscheidungen.md`). H23, H45.
 - **N-4** `../vue-adapter/*` und `../php-css/*` zeigen den alten Stand („Inspect“ ohne Zustand, „Highlight sent“). Als Beleg für heute nicht brauchbar.
 - **N-5** „Überschrieben“ erreicht Screenreader vermutlich nur über den Tooltip. [Vermutung] H25.
@@ -136,7 +136,7 @@ Liste: `orchestrator/.claude/skills/abnahme/references/hig.md`. Links: `https://
 | H20 | erfüllt | keine eigenen Bilder | images#Best-practices |
 | H21 | erfüllt | Knöpfe rund 28 px hoch, Listenzeilen rund 22 px (mindestens 20) | accessibility#Mobility |
 | H22 | erfüllt | Standard-Knöpfe der IDE; Zustand von „Inspect“ steht als Text (Entscheidung 22.12.) | buttons#Best-practices |
-| H23 | Verstoß | N-3; dazu ein privater Hinweis | buttons#Role |
+| H23 | Verstoß | N-3 | buttons#Role |
 | H24 | Verstoß | M-8 | buttons#Content |
 | H25 | Verstoß | H-7, N-5 | accessibility#Speech |
 | H26 | nicht prüfbar (gebaut), Verstoß (Entwurf) | Fokus nicht fotografiert, Kürzel nicht auf Kollisionen getestet; E-2 | keyboards#Best-practices |

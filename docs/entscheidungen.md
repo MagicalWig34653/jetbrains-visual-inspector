@@ -24,3 +24,6 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 
 - 2026-12-24: Erstes Release ist 0.1.0, nur als Quellstand (kein Plugin-ZIP, kein Marketplace). Grund: frühe Entwicklung; der Auftrag f-8daa42ff verlangt nur ein GitHub-Release mit Notizen.
 - 2026-12-24: Lädt die Seite nicht, zeigt die Vorschau an ihrer Stelle einen IDE-Leerzustand mit nächstem Schritt, keinen eigenen Knopf („Go“ lädt neu); Texte englisch wie die übrige Oberfläche. Grund: Die Fehlerseite des Browsers wird von unserer Navigationsregel blockiert; jede Funktion gibt es nur einmal.
+- 2026-12-24: Die Seite meldet auf jedes Hervorheben die Zahl der sichtbar gerahmten Stellen; erst diese Antwort gilt als Erfolg. Grund: Senden allein beweist nichts.
+- 2026-12-24: Die Meldung bei nicht geladener Seite ist umbrechender Text in normaler Textfarbe statt des grauen IDE-Leerzustands. Grund: Abnahme, 3,79:1 im dunklen Theme und kein Umbruch.
+- 2026-12-24: Dieselbe Adresse lädt „Go“ über `cefBrowser.loadURL`. Grund: `JBCefBrowser.loadURL` ignoriert die zuletzt übergebene Adresse.

@@ -9,19 +9,21 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
-## Honest messages (2026-12-24, cards FE5B93EB and A5A3E581, PR 13)
+## Honest messages (2026-12-24, cards FE5B93EB and A5A3E581, PR 13 and 14)
 
-- "Highlight sent" and "Opened …" appear only when it happened. A highlight into a page that did not load, is
-  not trusted or is still loading warns instead (`PreviewPanel.pageProblem`).
-- A page that does not load (server not started) is replaced by a message with the next step
-  (`preview/PageStatus.kt`); the browser's own error page is covered.
+- A highlight is reported only after the page answered with the number of places it framed; nothing visible
+  warns instead. A page that did not load, is not trusted or is still loading warns too
+  (`preview/PageStatus.kt`). "Opened …" appears only when the file opened.
+- A page that does not load (server not started or stopped) is replaced by a message with the next step.
+  `JBCefBrowser.loadURL` ignores the address it was given last, so Go did nothing for a repeated address;
+  `preview/PageLoader.kt` uses `cefBrowser.loadURL` then.
 
-Tests: `PageStatusTest`, `HighlightStatusTest` (red in CI run 51523164957: 118 tests, 3 failed; then green).
-The panel's load events are not covered by a test (no JCEF in tests). Run in an IDE with pictures:
-`docs/research/honest-messages/`.
+Tests: `PageStatusTest`, `HighlightStatusTest`, `PageLoaderTest`, `inspector.test.ts`, `php-site.test.ts`.
+Red in CI runs 51523164957, 51535626270 and 51539119623, green afterwards. The panel's JCEF wiring is covered
+only by the run in an IDE with pictures: `docs/research/honest-messages/`.
 
-Open: a highlight whose selector or element matches nothing in the page still says "Highlight sent" (the page
-sends no answer back); other rejected messages still show their wire code ("Error: …") in the status line.
+Open: other rejected messages still show their wire code ("Error: …") in the status line. In a narrow tool
+window the existing toolbar cuts off the address field, at about 320 px it disappears.
 
 ## Version 0.1.0 (2026-12-24)
 

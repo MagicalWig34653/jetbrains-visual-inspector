@@ -29,6 +29,8 @@ jobs:
         run: npm run check:secrets
       - name: Hook tests
         run: npm run test:hooks
+      - name: Release file tests
+        run: npm run test:release
       - name: TypeScript typecheck
         run: npm run typecheck
       - name: TypeScript tests
@@ -74,3 +76,16 @@ jobs:
         run: ./gradlew test -PtestPhpStorm
       - name: Verify plugin compatibility
         run: ./gradlew verifyPlugin
+      - name: Release files as the release workflow builds them
+        working-directory: .
+        run: |
+          mkdir dist
+          cp plugin/build/distributions/*.zip dist/
+          node scripts/release.mjs update-xml dist/*.zip https://example.invalid/plugin.zip > dist/updatePlugins.xml
+          xmllint --noout dist/updatePlugins.xml
+          cat dist/updatePlugins.xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: dist/
+          retention-days: 7

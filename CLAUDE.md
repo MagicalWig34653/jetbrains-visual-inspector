@@ -18,7 +18,9 @@ private session files. New session: run `/resume-project`.
 - Treat every web page as untrusted. Browser-to-IDE input is validated; see `docs/architecture.md`.
 - Never claim a test or build passed without having run it in this session.
 - Do not change anything outside this repository without explicit approval.
-- Skills, agents and hooks stay project-local, never global. No Marketplace publishing or releases.
+- Skills, agents and hooks stay project-local, never global. No JetBrains Marketplace publishing. GitHub
+  releases only through `.github/workflows/release.yml` (tag `v*`, see `docs/development.md`) and only
+  when the owner asks for one.
 
 ## Where things are
 

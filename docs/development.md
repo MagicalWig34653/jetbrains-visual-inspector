@@ -88,7 +88,18 @@ preview shows "inspector.js is not packaged" instead of inspecting. CI and `scri
 - `repository`: repository check, secret scan, hook tests, TypeScript typecheck and tests.
 - `plugin`: Gradle wrapper validation, build with tests, Plugin Verifier.
 
-No release or Marketplace jobs exist, deliberately.
+`.github/workflows/release.yml` publishes a GitHub release. No Marketplace job exists, deliberately.
+
+## Releases
+
+1. On a branch: set `version` in `plugin/gradle.properties`, add `## <version> (<date>)` to `CHANGELOG.md`,
+   merge into `main` with green CI.
+2. `git tag v<version> <commit on main> && git push origin v<version>`.
+3. The workflow builds, tests and verifies, then attaches the plugin ZIP and `updatePlugins.xml`
+   (`scripts/release.mjs`) to the release.
+
+The IDE's repository address never changes, it follows the latest release:
+`https://github.com/MagicalWig34653/jetbrains-visual-inspector/releases/latest/download/updatePlugins.xml`
 
 ## Visual Inspector shortcuts
 

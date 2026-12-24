@@ -46,6 +46,9 @@ node .claude/hooks/secret-scan.mjs --all
 step "Hook tests"
 npm run --silent test:hooks
 
+step "Release file tests"
+npm run --silent test:release
+
 step "TypeScript typecheck"
 npm run --silent typecheck
 

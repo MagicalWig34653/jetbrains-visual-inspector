@@ -24,12 +24,15 @@ class HighlightStatusTest : BasePlatformTestCase() {
         override fun focusAddressBar() {}
     }
 
-    private val warnings = mutableListOf<String>()
+    private val warnings = mutableListOf<Notification>()
+
+    private var subscribed = false
 
     private fun highlightCssRule(preview: FakePreview) {
-        project.messageBus.connect(testRootDisposable).subscribe(Notifications.TOPIC, object : Notifications {
-            override fun notify(notification: Notification) { warnings.add(notification.content) }
+        if (!subscribed) project.messageBus.connect(testRootDisposable).subscribe(Notifications.TOPIC, object : Notifications {
+            override fun notify(notification: Notification) { warnings.add(notification) }
         })
+        subscribed = true
         project.service<PreviewHost>().panel = preview
         myFixture.configureByText("style.css", ".na<caret>me { color: red; }")
         val context = SimpleDataContext.builder()
@@ -52,13 +55,21 @@ class HighlightStatusTest : BasePlatformTestCase() {
         assertEquals(emptyList<String>(), preview.statuses)
         assertEquals(emptyList<String>(), preview.sent)
         assertEquals(1, warnings.size)
-        assertTrue(warnings.single(), warnings.single().contains("is not trusted yet"))
+        assertTrue(warnings.single().content, warnings.single().content.contains("is not trusted yet"))
     }
 
-    fun testSuccessIsSaidWhenThePageCanBeReached() {
+    fun testTheActionClaimsNoSuccessBeforeThePageAnswers() {
         val preview = FakePreview(null)
         highlightCssRule(preview)
-        assertEquals(listOf("Highlight sent: .name"), preview.statuses)
         assertEquals(listOf(".name"), preview.sent)
+        assertEquals(emptyList<String>(), preview.statuses)
+    }
+
+    fun testTheNextHighlightTakesTheOldWarningAway() {
+        val preview = FakePreview(HighlightMessages.untrusted())
+        highlightCssRule(preview)
+        preview.pageProblem = null
+        highlightCssRule(preview)
+        assertTrue(warnings.first().isExpired)
     }
 }

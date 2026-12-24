@@ -20,6 +20,13 @@ object PageStatus {
             "Could not open $path: the file is not in this project. Reload the page and try again."
         }
 
+    /** Status after the page answered how many places it framed for [label]. */
+    fun highlighted(label: String, count: Int): String = "Highlight sent: $label"
+
+    /** Why nothing can reach the page right now, in the user's words; null when it can. */
+    fun problem(loadFailure: String?, url: String?, trusted: Boolean, hasInspector: Boolean, ready: Boolean): String? =
+        loadFailure
+
     /** Text for a main frame that did not load, or null when [errorCode] is only a cancelled navigation. */
     fun loadFailure(url: String, errorCode: Int): String? {
         if (errorCode == ERR_ABORTED) return null

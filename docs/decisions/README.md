@@ -20,3 +20,4 @@ record supersedes them.
 | [0012](0012-vue-adapter.md) | Vue adapter, component-level mapping | Accepted |
 | [0013](0013-css-navigation-and-live-styles.md) | CSS navigation and live styles | Accepted |
 | [0014](0014-rule-properties.md) | Properties of the chosen CSS rule | Accepted |
+| [0015](0015-github-releases.md) | GitHub releases with an own plugin repository | Accepted |

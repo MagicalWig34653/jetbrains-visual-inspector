@@ -13,6 +13,7 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
     "test:e2e": "npm run test:e2e --workspaces --if-present",
+    "test:release": "node --test scripts/release.test.mjs",
     "test:hooks": "node --test .claude/hooks/test/*.test.mjs",
     "check:repo": "node scripts/check-repo.mjs",
     "check:secrets": "node .claude/hooks/secret-scan.mjs --all"

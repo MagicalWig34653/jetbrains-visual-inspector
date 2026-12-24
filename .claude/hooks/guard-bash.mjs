@@ -13,7 +13,7 @@ const DENY = [
   [/\bnpm\s+(i|install|add|uninstall|rm|remove|link)\b[^;&|]*\s(-g|--global)\b/, "Global npm changes affect other projects."],
   [/\bclaude\s+(plugin|plugins|mcp)\s+(install|add|enable|marketplace)\b/, "Claude Code plugins and MCP servers must not be installed from this project."],
   [/(^|[\s;&|"'=>])(~|\$HOME|\$\{HOME\})\/\.claude\/(skills|agents|commands|hooks|plugins|settings\.json)/, "Global Claude configuration must not be touched; use .claude/ in this repository."],
-  [/\bgh\s+release\s+(create|upload|edit|delete)\b/, "Releases are not published from this workflow."],
+  [/\bgh\s+release\s+(edit|delete)\b/, "Changing or deleting a published release needs a manual decision."],
   [/\bgh\s+repo\s+(delete|archive|rename)\b/, "Destructive repository operations need a manual decision."],
   [/\bgh\s+repo\s+edit\b[^;&|]*--visibility\b/, "Changing repository visibility needs a manual decision."],
   [/\bpublishPlugin\b/, "JetBrains Marketplace publication is not part of this workflow."],

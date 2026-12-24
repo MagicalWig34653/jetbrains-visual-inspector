@@ -27,3 +27,4 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 - 2026-12-24: Die Seite meldet auf jedes Hervorheben die Zahl der sichtbar gerahmten Stellen; erst diese Antwort gilt als Erfolg. Grund: Senden allein beweist nichts.
 - 2026-12-24: Die Meldung bei nicht geladener Seite ist umbrechender Text in normaler Textfarbe statt des grauen IDE-Leerzustands. Grund: Abnahme, 3,79:1 im dunklen Theme und kein Umbruch.
 - 2026-12-24: Dieselbe Adresse lädt „Go“ über `cefBrowser.loadURL`. Grund: `JBCefBrowser.loadURL` ignoriert die zuletzt übergebene Adresse.
+- 2026-12-24: GitHub-Releases sind erlaubt: Tag `v*` baut ZIP und `updatePlugins.xml`, Adresse `releases/latest/download/updatePlugins.xml` (kein eigener Server, keine Pages). Ersetzt „0.1.0 nur als Quellstand“; Marketplace bleibt gesperrt. Grund: Linos „Ja“ vom 24.12. (Karte 0F34CDF9).

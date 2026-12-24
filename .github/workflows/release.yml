@@ -1,0 +1,61 @@
+name: Release
+
+# Publishes a GitHub release with the plugin ZIP and updatePlugins.xml, the IDE's custom plugin repository.
+# Runs only for a pushed version tag, never for pull requests, and never touches the JetBrains Marketplace.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: GitHub release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Free disk space for IDE downloads
+        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          tool-cache: false
+          large-packages: false
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tag must be on main and match the plugin version
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version *= *//p' plugin/gradle.properties)"
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build inspector bundle (packaged into the plugin)
+        run: |
+          npm ci
+          npm run build:inspector -w browser-extension
+      - name: Build, test and verify
+        working-directory: plugin
+        run: ./gradlew build buildPlugin verifyPlugin
+      - name: Release files
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          zip="visual-inspector-$version.zip"
+          mkdir dist
+          cp "plugin/build/distributions/$zip" dist/
+          node scripts/release.mjs update-xml "dist/$zip" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$zip" > dist/updatePlugins.xml
+          node scripts/release.mjs notes "$version" > notes.md
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Visual Inspector ${GITHUB_REF_NAME#v}" --notes-file notes.md --latest

@@ -7,7 +7,7 @@ This is an independent community project. It is not affiliated with or endorsed 
 plugin's display name is **Visual Inspector**.
 
 > **Status: early development (0.1.0).** It works for the cases below, has mostly been tested
-> automatically and is not on the JetBrains Marketplace.
+> automatically and is not on the JetBrains Marketplace; it is offered through GitHub releases.
 
 ## Features
 
@@ -30,20 +30,34 @@ version: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Installation
 
-Needs WebStorm or PhpStorm 2026.2 or newer. There is no ready-made download; build the plugin
-yourself (JDK 21 or newer to run Gradle, Node.js 24 or newer):
+Needs WebStorm or PhpStorm 2026.2 or newer.
+
+1. In the IDE: Settings > Plugins > gear icon > "Manage Plugin Repositories…", add this address and confirm:
+
+   ```text
+   https://github.com/MagicalWig34653/jetbrains-visual-inspector/releases/latest/download/updatePlugins.xml
+   ```
+
+2. In Settings > Plugins > Marketplace, search for "Visual Inspector", install it and restart the IDE.
+
+Updates then show up in Settings > Plugins like any other plugin update. Without the repository, download
+the ZIP from the [latest release](https://github.com/MagicalWig34653/jetbrains-visual-inspector/releases/latest)
+and use gear icon > "Install Plugin from Disk…".
+
+For an HTML file, use "Open Current HTML File in Visual Inspector" in the editor context menu (submenu
+"Visual Inspector").
+
+### Build it yourself
+
+JDK 21 or newer to run Gradle, Node.js 24 or newer:
 
 ```bash
 git clone https://github.com/MagicalWig34653/jetbrains-visual-inspector.git
 cd jetbrains-visual-inspector
 npm ci
 npm run build:inspector -w browser-extension   # without it the preview cannot inspect
-cd plugin && ./gradlew buildPlugin
+cd plugin && ./gradlew buildPlugin             # ZIP in build/distributions/
 ```
-
-Then in the IDE: Settings > Plugins > gear icon > "Install Plugin from Disk...", and choose the ZIP in
-`plugin/build/distributions/`. For an HTML file, use "Open Current HTML File in Visual Inspector" in
-the editor context menu (submenu "Visual Inspector").
 
 ## Architecture
 
@@ -69,7 +83,7 @@ See [`docs/architecture.md`](docs/architecture.md) and [`docs/decisions/`](docs/
 
 ## Development
 
-Same requirements as for installation.
+Same requirements as for building it yourself.
 
 ```bash
 npm ci

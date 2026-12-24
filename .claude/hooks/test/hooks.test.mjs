@@ -33,7 +33,8 @@ describe("guard-bash", () => {
     "git push -f origin main",
     "git push --force",
     "git push origin +main",
-    "gh release create v1",
+    "gh release delete v1",
+    "gh release edit v1 --draft=false",
     "gh repo delete owner/repo",
     "gh repo edit --visibility private",
     "./gradlew publishPlugin",
@@ -62,6 +63,8 @@ describe("guard-bash", () => {
   for (const command of [
     "git status",
     "git push origin main",
+    "gh release create v1 dist/a.zip",
+    "gh release upload v1 dist/a.zip",
     "git push -u origin feature/x",
     "git push --force-with-lease origin feature/x",
     "rm -rf plugin/build",

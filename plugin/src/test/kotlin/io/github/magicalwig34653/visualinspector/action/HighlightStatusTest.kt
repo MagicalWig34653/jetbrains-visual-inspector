@@ -12,10 +12,10 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import io.github.magicalwig34653.visualinspector.bridge.BridgeMessage
 
 class HighlightStatusTest : BasePlatformTestCase() {
-    private class FakePreview(override var pageProblem: String?) : PreviewSurface {
+    private class FakePreview(override var pageProblem: String?, private val shows: Boolean = false) : PreviewSurface {
         val sent = mutableListOf<String>()
         override val loadedRelativePath: String? = null
-        override fun showsFile(relativePath: String) = false
+        override fun showsFile(relativePath: String) = shows
         override fun highlightSelector(selector: String) { sent.add(selector) }
         override fun highlight(message: BridgeMessage.Highlight, label: String) { sent.add(label) }
         override fun openFile(relativePath: String) {}
@@ -26,13 +26,15 @@ class HighlightStatusTest : BasePlatformTestCase() {
 
     private var subscribed = false
 
-    private fun highlightCssRule(preview: FakePreview) {
+    private fun highlightCssRule(preview: FakePreview) = highlight(preview, "style.css", ".na<caret>me { color: red; }")
+
+    private fun highlight(preview: FakePreview, name: String, content: String) {
         if (!subscribed) project.messageBus.connect(testRootDisposable).subscribe(Notifications.TOPIC, object : Notifications {
             override fun notify(notification: Notification) { warnings.add(notification) }
         })
         subscribed = true
         project.service<PreviewHost>().panel = preview
-        myFixture.configureByText("style.css", ".na<caret>me { color: red; }")
+        myFixture.configureByText(name, content)
         val context = SimpleDataContext.builder()
             .add(CommonDataKeys.PROJECT, project)
             .add(CommonDataKeys.VIRTUAL_FILE, myFixture.file.virtualFile)
@@ -60,6 +62,12 @@ class HighlightStatusTest : BasePlatformTestCase() {
         highlightCssRule(preview)
         assertEquals(listOf(".name"), preview.sent)
         assertEquals(0, warnings.size)
+    }
+
+    fun testAnElementIsNamedByItsLineNotItsCharacterOffset() {
+        val preview = FakePreview(null, shows = true)
+        highlight(preview, "index.html", "<body>\n<h1>Ti<caret>tle</h1>\n</body>")
+        assertEquals(listOf("index.html, line 2"), preview.sent)
     }
 
     fun testTheNextHighlightTakesTheOldWarningAway() {

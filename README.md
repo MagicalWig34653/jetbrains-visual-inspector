@@ -1,43 +1,49 @@
 # JetBrains Visual Inspector
 
-An open-source plugin for WebStorm and PhpStorm, in development, that aims to connect rendered web
-pages and their source code in both directions, inspired by Dreamweaver's Live View and Inspect
-Mode.
+An open-source plugin for WebStorm and PhpStorm that connects rendered web pages and their source
+code in both directions, inspired by Dreamweaver's Live View and Inspect Mode.
 
 This is an independent community project. It is not affiliated with or endorsed by JetBrains. The
 plugin's display name is **Visual Inspector**.
 
-> **Status: project setup only.** The plugin builds and installs, but it only shows a placeholder
-> tool window. **None of the features below are implemented yet.**
+> **Status: early development (0.1.0).** It works for the cases below, has mostly been tested
+> automatically and is not on the JetBrains Marketplace.
 
-## Planned features
+## Features
 
-- Click an element in a preview and jump to its exact source location.
-- Highlight elements under the cursor.
-- Select code in the editor and highlight the rendered element.
-- Integrated browser preview based on JCEF.
-- Chrome and Firefox connection through a browser extension.
-- Static HTML first, later React, Vue and Svelte, and PHP templates, through modular adapters.
-- Secure browser-IDE communication that treats every page as untrusted.
+- **Preview** in a tool window inside the IDE (JCEF).
+- **Jump to source:** hover to see which element you are on, click to open its line.
+- **Editor to preview:** "Highlight in Visual Inspector Preview" frames the element for the code at
+  the cursor; "Next Instance" steps through repeated ones.
+- **CSS rules and properties:** after a click, the rules of the element with their lines, the
+  properties of the chosen rule with computed values and overridden ones struck through. Changes in
+  `.css` files show while you type.
+- **Sources:** static HTML files, local PHP pages ([docs/php.md](docs/php.md)) and Vue 3 on the Vite
+  dev server, at component level ([docs/vue.md](docs/vue.md)).
 
-Not planned: visual page editing, a website builder, cloud services or user accounts. The plugin
-will never modify your code.
+The plugin only navigates. It never modifies your code and starts no servers.
 
-## Implementation status
+Not there yet: Chrome and Firefox extension, React and Svelte adapters. Not planned: visual page
+editing, a website builder, cloud services or user accounts. Limits: [docs/php.md](docs/php.md),
+[docs/vue.md](docs/vue.md) and [`docs/current-state.md`](docs/current-state.md). Changes per
+version: [`CHANGELOG.md`](CHANGELOG.md).
 
-| Area | Status |
-| --- | --- |
-| Plugin with preview tool window | Done |
-| Build, test and verification tooling | Done |
-| JCEF preview | Done |
-| DOM inspector and highlighting | Done |
-| Browser-to-source and source-to-browser navigation | Done |
-| Browser-IDE bridge | Done (preview window) |
-| CSS rules of a clicked element with their lines, live CSS | Done ([docs/php.md](docs/php.md), ADR 0013) |
-| Chrome and Firefox extension | Not implemented |
-| Framework adapters | Vue 3 (Vite dev server, component level, [docs/vue.md](docs/vue.md)) |
+## Installation
 
-Details: [`docs/current-state.md`](docs/current-state.md) and [`docs/roadmap.md`](docs/roadmap.md).
+Needs WebStorm or PhpStorm 2026.2 or newer. There is no ready-made download; build the plugin
+yourself (JDK 21 or newer to run Gradle, Node.js 24 or newer):
+
+```bash
+git clone https://github.com/MagicalWig34653/jetbrains-visual-inspector.git
+cd jetbrains-visual-inspector
+npm ci
+npm run build:inspector -w browser-extension   # without it the preview cannot inspect
+cd plugin && ./gradlew buildPlugin
+```
+
+Then in the IDE: Settings > Plugins > gear icon > "Install Plugin from Disk...", and choose the ZIP in
+`plugin/build/distributions/`. For an HTML file, use "Open Current HTML File in Visual Inspector" in
+the editor context menu (submenu "Visual Inspector").
 
 ## Architecture
 
@@ -48,15 +54,14 @@ JetBrains IDE: Kotlin plugin              Web page: TypeScript
   Source resolver, navigation               (DOM element -> source location)
 ```
 
-The design is preliminary until the feasibility phase is finished. See
-[`docs/architecture.md`](docs/architecture.md) and [`docs/decisions/`](docs/decisions/).
+See [`docs/architecture.md`](docs/architecture.md) and [`docs/decisions/`](docs/decisions/).
 
 ## Repository layout
 
 | Path | Content |
 | --- | --- |
 | `plugin/` | IntelliJ Platform plugin (Kotlin, Gradle) |
-| `browser-extension/` | Browser extension and DOM inspector (TypeScript, scaffold) |
+| `browser-extension/` | DOM inspector (TypeScript); the browser extension itself is not built |
 | `framework-adapters/` | Framework adapters (`vue/`) |
 | `test-fixtures/` | Sample projects for tests |
 | `docs/` | Architecture, decisions, roadmap, status |
@@ -64,11 +69,9 @@ The design is preliminary until the feasibility phase is finished. See
 
 ## Development
 
-Requires a JDK (21 or newer) to run Gradle, and Node.js 24 or newer. There is no release yet.
+Same requirements as for installation.
 
 ```bash
-git clone https://github.com/MagicalWig34653/jetbrains-visual-inspector.git
-cd jetbrains-visual-inspector
 npm ci
 ./scripts/verify.sh           # all checks
 cd plugin && ./gradlew runIde # start a sandbox WebStorm with the plugin

@@ -4,7 +4,13 @@
     <vendor url="https://github.com/MagicalWig34653/jetbrains-visual-inspector">Visual Inspector contributors</vendor>
     <description><![CDATA[
         <p>Bidirectional navigation between rendered web pages and their source code for WebStorm and PhpStorm.</p>
-        <p><b>Early development:</b> this version only contains the project scaffold. Preview and inspector features are not implemented yet.</p>
+        <p><b>Early development.</b> A preview tool window for static HTML, local PHP pages and Vue 3 apps:</p>
+        <ul>
+            <li>click an element to open its source line</li>
+            <li>highlight the rendered element from the editor</li>
+            <li>see the CSS rules and properties of an element and jump to them</li>
+        </ul>
+        <p>The plugin only navigates; it never changes your code.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

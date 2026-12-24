@@ -263,7 +263,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         loadFailure = null
         pageReady = false
         showCard(BROWSER_CARD)
-        setStatus("Loading $url")
+        setStatus("Loading the page…")
         browser.loadURL(url)
     }
 

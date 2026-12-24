@@ -12,7 +12,6 @@ import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
-import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.wm.ToolWindowManager
@@ -98,44 +97,36 @@ class NextInstanceAction : InspectorAction() {
     override fun actionPerformed(e: AnActionEvent) = highlight(e, next = true)
 }
 
-private fun warn(project: Project, text: String) {
-    NotificationGroupManager.getInstance().getNotificationGroup("Visual Inspector")
-        .createNotification("Visual Inspector", StringUtil.escapeXmlEntities(text), NotificationType.WARNING)
-        .notify(project)
-}
-
 private fun highlight(e: AnActionEvent, next: Boolean) {
     val project = e.project ?: return
     val file = e.getData(CommonDataKeys.VIRTUAL_FILE) ?: return
     val editor = e.getData(CommonDataKeys.EDITOR) ?: return
     val host = project.service<PreviewHost>()
-    val panel = host.panel ?: return warn(project, HighlightMessages.NO_PREVIEW)
+    host.clearWarning()
+    val panel = host.panel ?: return host.warn(HighlightMessages.NO_PREVIEW)
     val rel = project.relativePathOf(file) ?: return
-    panel.pageProblem?.let { return warn(project, it) }
+    panel.pageProblem?.let { return host.warn(it) }
     // In a CSS rule (a .css file or a <style> block) the preview frames what the rule applies to.
     val text = editor.document.text
     val selector = if (file.isStylesheet()) CssRules.selectorAt(text, editor.caretModel.offset)
     else CssRules.selectorInPage(text, editor.caretModel.offset)
     if (selector != null) {
-        panel.highlightSelector(selector)
-        return panel.showStatus("Highlight sent: $selector")
+        return panel.highlightSelector(selector)
     }
-    if (file.isStylesheet()) return warn(project, HighlightMessages.NO_RULE)
-    if (!panel.showsFile(rel)) return warn(
-        project,
+    if (file.isStylesheet()) return host.warn(HighlightMessages.NO_RULE)
+    if (!panel.showsFile(rel)) return host.warn(
         if (panel.loadedRelativePath == null) HighlightMessages.notInPage(rel) else HighlightMessages.notServed(rel, panel.loadedRelativePath),
     )
     val psi = PsiDocumentManager.getInstance(project).getPsiFile(editor.document)
     val offset = psi?.let { HighlightTarget.tagOffsetAt(it, editor.caretModel.offset) }
-        ?: return warn(project, HighlightMessages.NO_TAG)
+        ?: return host.warn(HighlightMessages.NO_TAG)
     val last = host.lastHighlight
     val same = last != null && last.path == rel && last.offset == offset
     val count = host.lastNavigate?.takeIf { it.path == rel && it.offset == offset }?.count
     val index = if (next) HighlightTarget.nextIndex(if (same) last?.index else null, count) else null
     val msg = BridgeMessage.Highlight(rel, offset, index, null)
     host.lastHighlight = msg
-    panel.sendToPage(msg)
     // A Vue component is addressed as a whole file; its offset 0 would only be noise.
     val target = if (file.extension?.lowercase() == "vue") rel else "$rel:$offset"
-    panel.showStatus("Highlight sent: $target" + (index?.let { " (instance ${it + 1})" } ?: ""))
+    panel.highlight(msg, target + (index?.let { " (instance ${it + 1})" } ?: ""))
 }

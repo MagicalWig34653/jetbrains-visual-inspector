@@ -18,6 +18,8 @@ export interface Transport {
   modeChanged?(on: boolean): void;
   /** Optional: told which CSS rules apply to a clicked element (JSON of `StylesReport`). */
   styles?(report: string): void;
+  /** Optional: told after every highlight how many visible places were framed (0: nothing to see). */
+  highlighted?(count: number): void;
 }
 
 export interface InspectorHandle {
@@ -159,6 +161,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     const found = groupInstances(instancesOf(allMapped() as Iterable<Element>, location, adapters), adapters);
     const emphasized = index !== undefined && index < found.length ? index : -1;
     frameElements(found.flatMap((roots, i) => roots.map((el) => ({ el, emphasized: i === emphasized }))));
+    report(found.filter((roots) => roots.some(visible)).length);
     if (emphasized >= 0) found[emphasized]?.[0]?.scrollIntoView({ block: "center", inline: "nearest" });
   }
 
@@ -169,9 +172,23 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     try {
       found = [...doc.querySelectorAll(matchable(selector))];
     } catch {
-      return;
+      return report(0);
     }
     frameElements(found.map((el) => ({ el, emphasized: false })));
+    report(found.filter(visible).length);
+  }
+
+  function visible(el: Element): boolean {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 || r.height > 0;
+  }
+
+  function report(count: number): void {
+    try {
+      transport.highlighted?.(count);
+    } catch {
+      // host failure must not break the page
+    }
   }
 
   function frameElements(boxes: { el: Element; emphasized: boolean }[]): void {

@@ -29,7 +29,8 @@ var h=window.startInspector({
   send:function(m){try{window.__viSend(m);}catch(e){}},
   subscribe:function(r){recv=r;return function(){recv=null;};},
   modeChanged:function(o){try{window.__viSend.mode(o?'1':'0');}catch(e){}},
-  styles:function(r){try{window.__viSend.styles(r);}catch(e){}}
+  styles:function(r){try{window.__viSend.styles(r);}catch(e){}},
+  highlighted:function(n){try{window.__viSend.highlighted(''+n);}catch(e){}}
 },${GsonBuilder().disableHtmlEscaping().create().toJson(projectRoots)});
 window.__viReceive.mode=function(o){h.setInspectMode(!!o);};
 window.__viReceive.selector=function(s){h.highlightSelector(s);};

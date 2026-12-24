@@ -72,6 +72,7 @@ async function start(): Promise<void> {
     w.inspector = w.startInspector({
       send: (m: string) => w.sent.push(m),
       styles: (m: string) => w.styles.push(m),
+      highlighted: (n: number) => (w.highlighted = n),
       subscribe: (r: (m: string) => void) => ((w.receive = r), () => {}),
     });
     w.inspector.setInspectMode(true);
@@ -161,6 +162,14 @@ test("highlight from the editor frames every rendered instance", { skip }, async
 test("highlight from a CSS rule frames every element it applies to", { skip }, async () => {
   await page.evaluate(() => (window as any).inspector.highlightSelector(".products li"));
   assert.equal(await boxes(), 3);
+});
+
+test("the host learns how many places a highlight framed, and that nothing matched", { skip }, async () => {
+  const framed = (selector: string) =>
+    page.evaluate((s) => ((window as any).inspector.highlightSelector(s), (window as any).highlighted), selector);
+  assert.equal(await framed(".products li"), 3);
+  assert.equal(await framed(".not-on-this-page"), 0);
+  assert.equal(await framed("title"), 0); // matched, but nothing to see
 });
 
 test("the report says which declarations another rule overrides, and the computed values", { skip }, async () => {

@@ -13,13 +13,11 @@ import io.github.magicalwig34653.visualinspector.bridge.BridgeMessage
 
 class HighlightStatusTest : BasePlatformTestCase() {
     private class FakePreview(override var pageProblem: String?) : PreviewSurface {
-        val statuses = mutableListOf<String>()
         val sent = mutableListOf<String>()
         override val loadedRelativePath: String? = null
         override fun showsFile(relativePath: String) = false
         override fun highlightSelector(selector: String) { sent.add(selector) }
-        override fun sendToPage(message: BridgeMessage) { sent.add(message.toString()) }
-        override fun showStatus(text: String) { statuses.add(text) }
+        override fun highlight(message: BridgeMessage.Highlight, label: String) { sent.add(label) }
         override fun openFile(relativePath: String) {}
         override fun focusAddressBar() {}
     }
@@ -52,17 +50,16 @@ class HighlightStatusTest : BasePlatformTestCase() {
     fun testNoSuccessAndNothingSentWhileThePageCannotBeReached() {
         val preview = FakePreview(HighlightMessages.untrusted())
         highlightCssRule(preview)
-        assertEquals(emptyList<String>(), preview.statuses)
         assertEquals(emptyList<String>(), preview.sent)
         assertEquals(1, warnings.size)
         assertTrue(warnings.single().content, warnings.single().content.contains("is not trusted yet"))
     }
 
-    fun testTheActionClaimsNoSuccessBeforeThePageAnswers() {
+    fun testAReachablePageGetsTheHighlight() {
         val preview = FakePreview(null)
         highlightCssRule(preview)
         assertEquals(listOf(".name"), preview.sent)
-        assertEquals(emptyList<String>(), preview.statuses)
+        assertEquals(0, warnings.size)
     }
 
     fun testTheNextHighlightTakesTheOldWarningAway() {

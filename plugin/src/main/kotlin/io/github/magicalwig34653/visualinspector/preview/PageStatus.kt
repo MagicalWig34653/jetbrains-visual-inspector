@@ -1,6 +1,8 @@
 package io.github.magicalwig34653.visualinspector.preview
 
 import com.google.gson.JsonParser
+import io.github.magicalwig34653.visualinspector.action.HighlightMessages
+import io.github.magicalwig34653.visualinspector.server.InspectorBundle
 import java.net.URI
 import java.net.URISyntaxException
 
@@ -21,11 +23,21 @@ object PageStatus {
         }
 
     /** Status after the page answered how many places it framed for [label]. */
-    fun highlighted(label: String, count: Int): String = "Highlight sent: $label"
+    fun highlighted(label: String, count: Int): String = when (count) {
+        0 -> "Nothing visible on the page matches $label."
+        1 -> "Highlighted $label in 1 place"
+        else -> "Highlighted $label in $count places"
+    }
 
     /** Why nothing can reach the page right now, in the user's words; null when it can. */
     fun problem(loadFailure: String?, url: String?, trusted: Boolean, hasInspector: Boolean, ready: Boolean): String? =
-        loadFailure
+        loadFailure ?: when {
+            TrustedOrigins.originOf(url) == null -> NOTHING_LOADED
+            !trusted -> HighlightMessages.untrusted()
+            !hasInspector -> InspectorBundle.MISSING_MESSAGE
+            !ready -> STILL_LOADING
+            else -> null
+        }
 
     /** Text for a main frame that did not load, or null when [errorCode] is only a cancelled navigation. */
     fun loadFailure(url: String, errorCode: Int): String? {

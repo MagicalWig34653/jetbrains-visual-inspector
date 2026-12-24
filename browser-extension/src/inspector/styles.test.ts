@@ -28,7 +28,10 @@ test("relative addresses in a copied stylesheet stay relative to the file", () =
 
 /** The few members of an element, a style and a stylesheet that the cascade reads. */
 function style(declarations: Record<string, string>): any {
-  return Object.assign(Object.keys(declarations), { getPropertyPriority: () => "" });
+  return Object.assign(Object.keys(declarations), {
+    getPropertyPriority: () => "",
+    getPropertyValue: (name: string) => declarations[name] ?? "",
+  });
 }
 function element(name: string, parent: any = null, inline?: Record<string, string>): any {
   return {
@@ -73,6 +76,18 @@ test("inherited declarations name their ancestor, nearest first, and are lost to
       }],
     },
   ]);
+});
+
+test("inherit, unset and revert hand the ancestor's declaration through instead of overriding it", () => {
+  const body = element("body");
+  const list = element("ul", body, { "font-size": "inherit" });
+  const link = element("a", list);
+  const found = inheritedStyles(link, [sheet(
+    ["body", { color: "black", "font-size": "14px", cursor: "help", "font-weight": "700" }],
+    ["a", { color: "inherit", cursor: "unset", "font-weight": "revert" }],
+  )]);
+  assert.deepEqual(found.map((from) => from.rules.map((rule) => rule.lost)), [[], [[]]]);
+  assert.deepEqual(found[0]!.inlineState, { set: ["font-size"], lost: [] });
 });
 
 test("an ancestor that passes nothing on is left out", () => {

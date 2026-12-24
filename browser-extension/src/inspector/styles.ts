@@ -158,6 +158,8 @@ function propertiesOf(style: CSSStyleDeclaration): string[] {
 export function collectRules(
   el: Element,
   sheets: Iterable<CSSStyleSheet> = document.styleSheets,
+  /** Filled with the properties whose winning declaration only hands the parent's value through. */
+  passing?: Set<string>,
 ): { rules: RuleRef[]; inlineState?: RuleState } {
   const found: Found[] = [];
   let walked = 0;
@@ -254,6 +256,11 @@ export function collectRules(
     if (rule.active >= 0) enter(rule.style, { inline: false, layer: rule.layer, weight: rule.active, order: rule.order });
   }
   if (inline) enter(inline, { inline: true, layer: [], weight: 0, order: 0 });
+  if (passing) {
+    for (const [name, { owner }] of winners) {
+      if (/^(inherit|unset|revert)$/.test(owner.getPropertyValue(name).trim())) passing.add(name);
+    }
+  }
 
   const stateOf = (style: CSSStyleDeclaration, active: boolean): RuleState => {
     const set = propertiesOf(style);
@@ -454,15 +461,18 @@ export interface InheritedStyles {
 
 /**
  * Where the element's inherited values come from, nearest ancestor first. Only inherited properties are
- * listed; one that the element or a nearer ancestor declares counts as lost. Browser default styles are not
+ * listed; one that the element or a nearer ancestor declares counts as lost, unless that declaration is
+ * `inherit`, `unset` or `revert`. Browser default styles are not
  * style rules, so an element they style still shows the ancestor's declaration as in effect.
  */
 export function inheritedStyles(el: Element, sheets?: Iterable<CSSStyleSheet>): InheritedStyles[] {
   const taken = new Set<string>();
   const declarations = (node: Element) => {
-    const { rules, inlineState } = collectRules(node, sheets);
+    const passing = new Set<string>();
+    const { rules, inlineState } = collectRules(node, sheets, passing);
     const active = rules.filter((rule) => !rule.inactive);
-    return { rules: active, inlineState, names: [...active, ...(inlineState ? [inlineState] : [])].flatMap((r) => r.set) };
+    const declared = [...active, ...(inlineState ? [inlineState] : [])].flatMap((r) => r.set);
+    return { rules: active, inlineState, names: declared.filter((name) => !passing.has(name)) };
   };
   for (const name of declarations(el).names) taken.add(name);
 

@@ -309,3 +309,19 @@ test("inherited values of an element name the ancestor and the rule they come fr
   assert.deepEqual([selector, href, lost], ["body", "/css/base.css", []]);
   assert.ok(set.includes("font-family") && set.includes("color") && !set.includes("margin-top"), String(set));
 });
+
+test("an element that declares color: inherit leaves its ancestor's colour in effect", { skip }, async () => {
+  await start();
+  await page.addScriptTag({
+    content: (buildInspector() as string).replace("window.startInspector =", "window.inheritedStyles = inheritedStyles;\n$&"),
+  });
+  const lost = await page.evaluate(() => {
+    const own = document.createElement("style");
+    own.setAttribute("data-vi-live", "/inherit.css");
+    own.textContent = "span.name { color: inherit; font: inherit; }";
+    document.head.append(own);
+    const found = (window as any).inheritedStyles(document.querySelectorAll("span.name")[1]) as any[];
+    return found.find((from) => from.label === "body").rules[0].lost;
+  });
+  assert.deepEqual(lost, []);
+});

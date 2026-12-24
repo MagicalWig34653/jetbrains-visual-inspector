@@ -9,6 +9,12 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
+## DOM tree view: proposal only (2026-12-24, card F5BC2797, branch `brain/dom-tree-f5bc2797`)
+
+Waiting for the owner's decision on the pictures in `docs/research/dom-tree/`. No interface built, not merged.
+Prepared: `inheritedStyles` (`browser-extension/src/inspector/styles.ts`), the origin of inherited CSS, not yet
+sent to the IDE. Verified: `npm run typecheck`, `npm test` (278 and 6), `php-site.test.ts` 26 of 26 in Chromium.
+
 ## Honest messages (2026-12-24, cards FE5B93EB and A5A3E581, PR 13 and 14)
 
 - A highlight is reported only after the page answered with the number of places it framed; nothing visible

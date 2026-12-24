@@ -158,6 +158,8 @@ function propertiesOf(style: CSSStyleDeclaration): string[] {
 export function collectRules(
   el: Element,
   sheets: Iterable<CSSStyleSheet> = document.styleSheets,
+  /** Filled with the properties whose winning declaration only hands the parent's value through. */
+  passing?: Set<string>,
 ): { rules: RuleRef[]; inlineState?: RuleState } {
   const found: Found[] = [];
   let walked = 0;
@@ -254,6 +256,11 @@ export function collectRules(
     if (rule.active >= 0) enter(rule.style, { inline: false, layer: rule.layer, weight: rule.active, order: rule.order });
   }
   if (inline) enter(inline, { inline: true, layer: [], weight: 0, order: 0 });
+  if (passing) {
+    for (const [name, { owner }] of winners) {
+      if (/^(inherit|unset|revert)$/.test(owner.getPropertyValue(name).trim())) passing.add(name);
+    }
+  }
 
   const stateOf = (style: CSSStyleDeclaration, active: boolean): RuleState => {
     const set = propertiesOf(style);
@@ -424,4 +431,73 @@ export function reloadStyles(path?: string): boolean {
     link.after(fresh);
   }
   return links.length > 0;
+}
+
+// The longhands CSS passes on to children. The browser cannot be asked for this, so it is a list.
+const INHERITED = new Set((
+  "accent-color border-collapse border-spacing caption-side caret-color color color-scheme cursor direction " +
+  "empty-cells fill fill-opacity fill-rule font-family font-feature-settings font-kerning font-language-override " +
+  "font-optical-sizing font-palette font-size font-size-adjust font-stretch font-style font-synthesis-small-caps " +
+  "font-synthesis-style font-synthesis-weight font-variant-alternates font-variant-caps font-variant-east-asian " +
+  "font-variant-emoji font-variant-ligatures font-variant-numeric font-variant-position font-variation-settings " +
+  "font-weight font-width hyphens image-rendering letter-spacing line-break line-height list-style-image " +
+  "list-style-position list-style-type orphans overflow-wrap paint-order pointer-events quotes stroke " +
+  "stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-opacity stroke-width tab-size " +
+  "text-align text-align-last text-anchor text-indent text-justify text-orientation text-rendering text-shadow " +
+  "text-transform text-underline-position text-wrap-mode text-wrap-style visibility white-space-collapse widows " +
+  "word-break word-spacing writing-mode"
+).split(" "));
+const MAX_ANCESTORS = 40;
+
+/** What one ancestor passes on to the element. */
+export interface InheritedStyles {
+  tag: string;
+  label?: string;
+  /** "path:offset" of the ancestor, when it has one. */
+  element?: string;
+  rules: RuleRef[];
+  inlineState?: RuleState;
+}
+
+/**
+ * Where the element's inherited values come from, nearest ancestor first. Only inherited properties are
+ * listed; one that the element or a nearer ancestor declares counts as lost, unless that declaration is
+ * `inherit`, `unset` or `revert`. Browser default styles are not
+ * style rules, so an element they style still shows the ancestor's declaration as in effect.
+ */
+export function inheritedStyles(el: Element, sheets?: Iterable<CSSStyleSheet>): InheritedStyles[] {
+  const taken = new Set<string>();
+  const declarations = (node: Element) => {
+    const passing = new Set<string>();
+    const { rules, inlineState } = collectRules(node, sheets, passing);
+    const active = rules.filter((rule) => !rule.inactive);
+    const declared = [...active, ...(inlineState ? [inlineState] : [])].flatMap((r) => r.set);
+    return { rules: active, inlineState, names: declared.filter((name) => !passing.has(name)) };
+  };
+  for (const name of declarations(el).names) taken.add(name);
+
+  const found: InheritedStyles[] = [];
+  let node = el.parentElement;
+  for (let depth = 0; node && depth < MAX_ANCESTORS; node = node.parentElement, depth++) {
+    const { rules, inlineState, names } = declarations(node);
+    const passed = <S extends RuleState>(state: S): S => {
+      const set = state.set.filter((name) => name.startsWith("--") || INHERITED.has(name));
+      return { ...state, set, lost: set.filter((name) => taken.has(name) || state.lost.includes(name)) };
+    };
+    const kept = rules.map(passed).filter((rule) => rule.set.length);
+    const inline = inlineState && passed(inlineState);
+    if (kept.length || inline?.set.length) {
+      const at = locationOf(node);
+      const label = labelOf(node);
+      found.push({
+        tag: node.tagName.toLowerCase(),
+        ...(label ? { label } : {}),
+        ...(at ? { element: `${at.path}:${at.offset}` } : {}),
+        rules: kept,
+        ...(inline?.set.length ? { inlineState: inline } : {}),
+      });
+    }
+    for (const name of names) taken.add(name);
+  }
+  return found;
 }

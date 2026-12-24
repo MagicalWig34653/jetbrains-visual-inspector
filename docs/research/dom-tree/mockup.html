@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DOM tree view: design proposal</title>
+<!--
+  Design proposal for card F5BC2797, not the plugin. Values, lines and the preview picture come from a real
+  run of the inspector on test-fixtures/php-site/shop.php. Open with ?view=main|narrow|states|full&theme=light|dark.
+-->
+<style>
+  :root { --bg:#fff; --panel:#f7f8fa; --line:#dfe1e5; --text:#1e1f22; --dim:#5a5d6b; --sel:#d4e2ff; --sel-line:#fcf5d8;
+    --link:#2e55a3; --tag:#0033b3; --attr:#174ad4; --string:#055d10; --key:#7a1f6f; --field:#fff; --mark:#b3261e; --skeleton:#e6e8ec; }
+  :root[data-theme=dark] { --bg:#1e1f22; --panel:#2b2d30; --line:#43454a; --text:#dfe1e5; --dim:#a8adbd; --sel:#2e436e; --sel-line:#3a3526;
+    --link:#8ab4ff; --tag:#d5b778; --attr:#bababa; --string:#8fbf7a; --key:#d7a6e0; --field:#1e1f22; --mark:#ff8a80; --skeleton:#3a3c41; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--panel); color: var(--text); font: 13px/1.5 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  .mono, pre { font: 12px/20px "SF Mono", "JetBrains Mono", Menlo, monospace; }
+  .caption { padding: 10px 16px; background: #fff3b0; color: #1e1f22; font-size: 15px; border-bottom: 1px solid #c9b64a; }
+  .ide { display: grid; grid-template-columns: 500px 1fr; border-bottom: 1px solid var(--line); }
+  .tab { padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--panel); font-weight: 600; }
+  .editor { background: var(--bg); border-right: 1px solid var(--line); min-width: 0; }
+  .code { padding: 6px 0; }
+  .code div { white-space: pre-wrap; padding: 0 6px 0 40px; text-indent: -40px; }
+  .code i { display: inline-block; width: 40px; text-indent: 0; text-align: right; padding-right: 10px; font-style: normal; color: var(--dim); }
+  .code .n { text-indent: 0; }
+  .status { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .wide-head { grid-column: 1 / -1; }
+  .balloon { margin: 8px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .balloon b { display: block; } .balloon span { color: var(--link); text-decoration: underline; }
+  .scroll { position: relative; overflow: hidden; }
+  .scroll::after { content: ""; position: absolute; right: 2px; width: 6px; border-radius: 3px; background: var(--dim); opacity: .55; top: var(--thumb-top); height: var(--thumb); }
+  body[data-view=full] { width: 390px; }
+  body[data-view=full] .panes { grid-template-columns: 1fr; }
+  body[data-view=full] .panes > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  body[data-view=narrow] .bar, body[data-view=full] .bar { flex-wrap: wrap; }
+  body[data-view=narrow] .field, body[data-view=full] .field { flex-basis: 100%; }
+  .code .on { background: var(--sel-line); }
+  .code span.caret { border-left: 2px solid var(--text); }
+  t { color: var(--tag); } a-n { color: var(--attr); } s-v { color: var(--string); } ph { color: var(--key); }
+  .tool { background: var(--panel); min-width: 0; }
+  .bar { display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); align-items: center; }
+  .field { flex: 1; min-width: 0; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; white-space: nowrap; overflow: hidden; }
+  .button { border: 1px solid var(--line); background: var(--field); border-radius: 6px; padding: 2px 10px; white-space: nowrap; }
+  .preview { display: block; width: 100%; height: 252px; object-fit: cover; object-position: top left; background: #fff; border-bottom: 1px solid var(--line); }
+  .panes { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); }
+  .panes > div { min-width: 0; }
+  .panes > div + div { border-left: 1px solid var(--line); }
+  h2 { font: 600 12px/18px -apple-system, "SF Pro Text", sans-serif;padding: 5px 10px; background: var(--panel); border-bottom: 1px solid var(--line); color: var(--dim); }
+  .tree { padding: 4px 0; }
+  .tree div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
+  .tree .on { background: var(--sel); }
+  .rule { padding: 5px 10px; border-bottom: 1px solid var(--line); }
+  .head { display: flex; justify-content: space-between; gap: 8px; }
+  .head b { font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src { color: var(--link); text-decoration: underline; white-space: nowrap; }
+  .decl { padding-left: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .decl k { color: var(--key); } .decl em { color: var(--dim); font-style: normal; }
+  .decl.lost, .decl.lost k { text-decoration: line-through; color: var(--dim); }
+  .from { padding: 4px 10px; background: var(--panel); border-bottom: 1px solid var(--line); color: var(--dim); font-size: 12px; }
+  .status { padding: 5px 10px; border-top: 1px solid var(--line); color: var(--dim); font-size: 12px; }
+  .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #b3261e; color: #fff; font: 700 13px/1 -apple-system, sans-serif; vertical-align: middle; }
+  .pin { position: absolute; z-index: 2; box-shadow: 0 0 0 2px #fff; }
+  .rel { position: relative; }
+  .hint { padding: 22px 16px; color: var(--dim); text-align: center; }
+  .sk { height: 11px; margin: 9px 12px; border-radius: 4px; background: var(--skeleton); }
+
+  body[data-view=main] { width: 1360px; }
+  body[data-view=narrow] { width: 390px; }
+  body[data-view=narrow] .panes, .state .panes { grid-template-columns: 1fr; }
+  body[data-view=narrow] .panes > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  body[data-view=narrow] .preview { height: 190px; }
+  body[data-view=states] { width: 812px; display: grid; grid-template-columns: 390px 390px; gap: 12px; padding: 10px; }
+  .state { border: 1px solid var(--line); background: var(--bg); }
+  .state .caption { font-size: 13px; }
+</style>
+</head>
+<body>
+
+<template id="editor">
+  <div class="editor"><div class="tab">shop.php</div><pre class="code rel"><div><i>17</i><t>&lt;body&gt;</t></div><div><i>18</i><ph>&lt;?php include</ph> __DIR__ . <s-v>'/partials/menu.php'</s-v>; <ph>?&gt;</ph></div><div><i>19</i><t>&lt;div</t> <a-n>class=</a-n><s-v>"hero"</s-v><t>&gt;</t></div><div><i>20</i>  <t>&lt;h1&gt;</t>Shop<t>&lt;/h1&gt;</t></div><div class="on"><i>21</i>  <span class="caret"></span><t>&lt;p</t> <a-n>class=</a-n><s-v>"lead"</s-v> <a-n>style=</a-n><s-v>"margin: 0 0 8px"</s-v><t>&gt;</t>Fresh</div><div class="on"><i></i>      <ph>&lt;?=</ph> strtolower(…) <ph>?&gt;</ph><t>&lt;/p&gt;</t><span class="n" style="margin-left:14px">3</span></div><div><i>22</i><t>&lt;/div&gt;</t></div><div><i>23</i><t>&lt;ul</t> <a-n>class=</a-n><s-v>"products"</s-v><t>&gt;</t></div><div><i>24</i><ph>&lt;?php foreach</ph> ($products <ph>as</ph> $i =&gt; $name): <ph>?&gt;</ph></div><div><i>25</i>  <t>&lt;li</t><ph>&lt;?php</ph> … <ph>?&gt;</ph><t>&gt;&lt;span</t> <a-n>class=</a-n><s-v>"name"</s-v><t>&gt;</t></div><div><i>26</i><ph>&lt;?php endforeach</ph>; <ph>?&gt;</ph></div><div><i>27</i><t>&lt;/ul&gt;</t></div></pre></div>
+</template>
+
+<template id="bar">
+  <div class="bar"><span class="field">localhost:8000/shop.php</span><span class="button">Go</span><span class="button">Built-in server</span><span class="button">Inspect: on</span></div>
+</template>
+
+<template id="tree">
+  <div><h2>Elements</h2><div class="tree mono">
+    <div style="padding-left:8px">▸ <t>&lt;head&gt;</t></div>
+    <div style="padding-left:8px">▾ <t>&lt;body&gt;</t></div>
+    <div style="padding-left:22px">▸ <t>&lt;nav</t> <a-n>class=</a-n><s-v>"top"</s-v><t>&gt;</t></div>
+    <div style="padding-left:22px">▾ <t>&lt;div</t> <a-n>class=</a-n><s-v>"hero"</s-v><t>&gt;</t></div>
+    <div style="padding-left:48px"><t>&lt;h1&gt;</t>Shop<t>&lt;/h1&gt;</t></div>
+    <div class="on rel" style="padding-left:48px"><t>&lt;p</t> <a-n>class=</a-n><s-v>"lead"</s-v> <a-n>style=</a-n><s-v>"…"</s-v><t>&gt;</t>Fresh tea, coffee, cocoa</div>
+    <div style="padding-left:22px">▸ <t>&lt;ul</t> <a-n>class=</a-n><s-v>"products"</s-v><t>&gt;</t></div>
+    <div style="padding-left:36px"><t>&lt;h2</t> <a-n>class=</a-n><s-v>"sub"</s-v><t>&gt;</t>Level heading</div>
+    <div style="padding-left:36px"><t>&lt;p</t> <a-n>class=</a-n><s-v>"many"</s-v><t>&gt;</t>Many products</div>
+    <div style="padding-left:36px"><t>&lt;div</t> <a-n>class=</a-n><s-v>"box wide"</s-v><t>&gt;</t>Conditional attributes</div>
+    <div style="padding-left:36px"><t>&lt;input</t> <a-n>class=</a-n><s-v>"qty"</s-v> <a-n>value=</a-n><s-v>"2"</s-v><t>&gt;</t></div>
+    <div style="padding-left:36px"><t>&lt;em</t> <a-n>class=</a-n><s-v>"echoed"</s-v><t>&gt;</t>built in PHP</div>
+  </div></div>
+</template>
+
+<template id="styles">
+  <div class="mono"><h2>Styles of p.lead (strongest first)</h2>
+    <div class="rule"><div class="head"><b>style attribute</b><span class="src">shop.php:21</span></div><div class="decl"><k>margin</k>: 0 0 8px; <em>(computed 0px 0px 8px)</em></div></div>
+    <div class="rule"><div class="head"><b>.hero h1, .hero .lead</b><span class="src">&lt;style&gt; shop.php:14</span></div><div class="decl"><k>color</k>: #1d4f91; <em>(computed rgb(29, 79, 145))</em></div></div>
+    <div class="from">Inherited from <t>body</t></div>
+    <div class="rule"><div class="head"><b>body</b><span class="src">base.css:1</span></div><div class="decl"><k>font-family</k>: system-ui, sans-serif;</div><div class="decl lost"><k>color</k>: #222;</div></div>
+  </div>
+</template>
+
+<script>
+  const query = new URLSearchParams(location.search);
+  const view = query.get("view") || "main";
+  const theme = query.get("theme") || "light";
+  document.documentElement.dataset.theme = theme;
+  document.body.dataset.view = view;
+  const part = (id) => document.getElementById(id).innerHTML;
+  const preview = `<img class="preview" src="preview-${theme}.png" alt="">`;
+  const trust = `<span class="button">Revoke trust</span>`;
+  const statusOf = (text) => `<div class="status"><span>${text}</span>${trust}</div>`;
+  const status = statusOf("p.lead · shop.php:21");
+  const n = (number) => `<span class="n">${number}</span>`;
+  const pin = (n, style) => `<span class="n pin" style="${style}">${n}</span>`;
+
+  if (view === "main") {
+    document.body.innerHTML = `
+      <div class="caption"><b>Entwurf, noch nicht gebaut.</b> Hier prüfen: Ein Klick auf den Absatz in der Vorschau
+        <span class="n">1</span> markiert ihn zugleich im Baum <span class="n">2</span> und im Code <span class="n">3</span>.
+        Neben dem Baum steht, woher jede CSS-Angabe kommt <span class="n">4</span>. Umgekehrt genauso: Ein Klick im Baum rahmt das Element in der Vorschau und springt zur Codezeile. Klick auf <u>Datei:Zeile</u> öffnet diese Zeile; <s>durchgestrichen</s> heißt überschrieben.</div>
+      <div class="ide">${part("editor")}
+        <div class="tool"><div class="tab">Visual Inspector</div>${part("bar")}
+          <div class="rel">${preview}${pin(1, "left:300px;top:179px")}</div>
+          <div class="panes"><div class="rel">${part("tree")}${pin(2, "left:16px;top:125px")}</div><div class="rel">${part("styles")}${pin(4, "left:218px;top:3px")}</div></div>
+          ${status}</div></div>`;
+  } else if (view === "narrow") {
+    document.body.innerHTML = `<div class="caption"><b>Entwurf, noch nicht gebaut.</b> Gleiche Funktion, schmales Fenster (CSS rutscht unter den Baum). Hier prüfen: Klick in der Vorschau ${n(1)} markiert im Baum ${n(2)} und im Code ${n(3)}; darunter die Herkunft jeder CSS-Angabe ${n(4)}. <u>Datei:Zeile</u> öffnet die Zeile, <s>durchgestrichen</s> = überschrieben. Umgekehrt genauso: Ein Klick im Baum rahmt das Element in der Vorschau und springt zur Codezeile.</div>
+      ${part("editor")}
+      <div class="tool"><div class="tab">Visual Inspector</div>${part("bar")}<div class="rel">${preview}${pin(1, "left:200px;top:75px")}</div><div class="panes"><div class="rel">${part("tree")}${pin(2, "left:22px;top:127px")}</div><div class="rel">${part("styles")}${pin(4, "left:250px;top:3px")}</div></div>${status}</div>`;
+  } else if (view === "states") {
+    const state = (title, body) => `<div class="state"><div class="caption">${title}</div>${body}</div>`;
+    const tag = (name, cls, text) => `<t>&lt;${name}</t> <a-n>class=</a-n><s-v>"${cls}"</s-v><t>&gt;</t>${text}`;
+    const fromBody = `<div class="from">Inherited from <t>body</t></div><div class="rule"><div class="head"><b>body</b><span class="src">base.css:1</span></div><div class="decl"><k>font-family</k>: system-ui, sans-serif;</div><div class="decl"><k>color</k>: #222;</div></div>`;
+    document.body.innerHTML =
+      `<div class="caption wide-head"><b>Entwurf, noch nicht gebaut.</b> Ausschnitte aus dem Werkzeugfenster „Visual Inspector“ in PhpStorm.
+        Hier prüfen: Sind diese sechs Sonderfälle so verständlich?</div>` +
+      state("<b>Nichts ausgewählt</b>", `<h2>Styles</h2><p class="hint">Click an element in the preview or in the tree<br>to see where its styles come from.</p>`) +
+      state("<b>Seite lädt noch</b>", `<h2>Elements</h2>` + [70, 55, 80, 60].map((w) => `<div class="sk" style="width:${w}%"></div>`).join("")) +
+      state("<b>Seite nicht erreichbar</b>", `<h2>Elements</h2><p class="hint">The page did not load, so there is nothing to show.<br>Start your server, then press “Go”.</p>`) +
+      state("<b>Zeile nicht auffindbar</b> (z. B. CSS aus PHP)", `<div class="mono"><h2>Styles of p.lead (strongest first)</h2><div class="rule"><div class="head"><b>.lead</b><span style="color:var(--dim)">theme.php · no line</span></div><div class="decl"><k>color</k>: #1d4f91;</div></div><div class="from" style="font-family:-apple-system,sans-serif">CSS that PHP generates has no source line to open.</div></div>`) +
+      state("<b>Element ohne Codestelle</b> (von PHP erzeugt): Baum markiert, der Code bleibt stehen. Meldung wie heute.",
+        `<h2>Elements</h2><div class="tree mono"><div style="padding-left:22px">${tag("input", "qty", "")}</div><div class="on" style="padding-left:22px">${tag("em", "echoed", "built in PHP")}</div></div>
+         <div class="balloon"><b>Visual Inspector</b>em.echoed has no source location (generated at runtime).<br><span>Go to nearest ancestor with a location: body</span></div>
+         <div class="mono"><h2>Styles of em.echoed (strongest first)</h2>${fromBody}</div>${statusOf("Unmappable: &lt;em&gt; has no source location")}`) +
+      state("<b>Regel gilt gerade nicht</b> (Auswahl im Baum, Maus nicht darüber)",
+        `<h2>Elements</h2><div class="tree mono"><div class="on" style="padding-left:22px">${tag("h2", "sub", "Level heading")}</div></div>
+         <div class="mono"><h2>Styles of h2.sub (strongest first)</h2><div class="rule"><div class="head"><b>.sub:hover</b><span class="src">shop.css:27</span></div><em style="color:var(--dim);font-style:normal">not applied right now</em><div class="decl"><k>text-decoration</k>: underline;</div></div>${fromBody}</div>${statusOf("h2.sub · shop.php:28")}`);
+  } else {
+    const row = (depth, html, on) => `<div${on ? ' class="on"' : ""} style="padding-left:${8 + depth * 14}px">${html}</div>`;
+    const open = (name, cls, text = "") => `<t>&lt;${name}</t>${cls ? ` <a-n>class=</a-n><s-v>"${cls}"</s-v>` : ""}<t>&gt;</t>${text}`;
+    // The real elements of shop.php, everything expanded, scrolled so that the selection is in view.
+    const rows = [
+      row(2, open("h1", "", "Shop")), row(2, open("p", "lead", "Fresh tea, coffee, cocoa")),
+      row(1, "▾ " + open("ul", "products")), row(2, "▾ " + open("li", "")), row(3, open("span", "name", "Tea")),
+      row(2, "▾ " + open("li", "active")), row(3, open("span", "name", "Coffee"), true),
+      row(2, "▾ " + open("li", "")), row(3, open("span", "name", "Cocoa")),
+      row(1, open("h2", "sub", "Level heading")),
+    ].join("");
+    const rule = (title, src, declarations) => `<div class="rule"><div class="head"><b>${title}</b><span class="src">${src}</span></div>${declarations}</div>`;
+    const decl = (name, value, more = "", lost = false) => `<div class="decl${lost ? " lost" : ""}"><k>${name}</k>: ${value};${more}</div>`;
+    document.body.innerHTML = `<div class="caption"><b>Entwurf, noch nicht gebaut.</b> Lange Seite, viele Regeln: Baum und CSS scrollen jeweils für sich.
+        Nach einem Klick klappt der Baum auf und springt zur Auswahl. Hier prüfen: Behält man so den Überblick?</div>
+      <div class="tool"><div class="tab">Visual Inspector</div>${part("bar")}
+        <div class="panes">
+          <div><h2>Elements</h2><div class="tree mono scroll" style="height:208px;--thumb-top:40%;--thumb:36%">${rows}</div></div>
+          <div class="mono"><h2>Styles of span.name (strongest first)</h2><div class="scroll" style="height:330px;--thumb-top:2%;--thumb:68%">
+            ${rule('.name<br><em style="color:var(--dim);font-style:normal">@media (min-width: 200px)</em>', "shop.css:14", decl("letter-spacing", "0.02em", " <em>(computed 0.32px)</em>"))}
+            ${rule(".name", "shop.css:9", decl("font-weight", "600", " <em>(computed 600)</em>"))}
+            ${rule("span", "base.css:2", decl("font-weight", "400", "", true))}
+            <div class="from">Inherited from <t>ul.products</t></div>
+            ${rule(".products", "shop.css:5", decl("list-style", "none"))}
+            <div class="from">Inherited from <t>body</t></div>
+            ${rule("body", "base.css:1", decl("font-family", "system-ui, sans-serif") + decl("color", "#222"))}
+          </div></div>
+        </div>${statusOf("span.name · shop.php:25")}</div>`;
+  }
+</script>
+</body>
+</html>

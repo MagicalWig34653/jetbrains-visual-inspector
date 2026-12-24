@@ -28,3 +28,7 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 - 2026-12-24: Die Meldung bei nicht geladener Seite ist umbrechender Text in normaler Textfarbe statt des grauen IDE-Leerzustands. Grund: Abnahme, 3,79:1 im dunklen Theme und kein Umbruch.
 - 2026-12-24: Dieselbe Adresse lädt „Go“ über `cefBrowser.loadURL`. Grund: `JBCefBrowser.loadURL` ignoriert die zuletzt übergebene Adresse.
 - 2026-12-24: GitHub-Releases sind erlaubt: Tag `v*` baut ZIP und `updatePlugins.xml`, Adresse `releases/latest/download/updatePlugins.xml` (kein eigener Server, keine Pages). Ersetzt „0.1.0 nur als Quellstand“; Marketplace bleibt gesperrt. Grund: Linos „Ja“ vom 24.12. (Karte 0F34CDF9).
+- 2026-12-24: HIG-Behebung (Karte C7D4806B): In schmalem Fenster (unter ca. 260 px Platz fürs Adressfeld) rutschen die Knöpfe unter die Adresse. Grund: Sonst verschwindet das Feld.
+- 2026-12-24: Hervorhebung aufheben per Escape in der Vorschau oder Kontextmenü-Aktion, kein eigener Knopf. Tastaturwahl mit Alt+Pfeilen und Enter nur bei „Inspect: on“. Grund: keine Umgestaltung.
+- 2026-12-24: Vor der ersten Seite steht in der Vorschau ein Text mit den nächsten Schritten, ohne Knopf (wie beim Ladefehler). Adressfeld startet leer mit Beispiel als Platzhalter.
+- 2026-12-24: H-6 (Vertrauen sichtbar oben statt unten rechts) ist nicht gebaut; Lino bekommt zuerst das Bild. Grund: deutlich sichtbare Änderung.

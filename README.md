@@ -14,7 +14,8 @@ plugin's display name is **Visual Inspector**.
 - **Preview** in a tool window inside the IDE (JCEF).
 - **Jump to source:** hover to see which element you are on, click to open its line.
 - **Editor to preview:** "Highlight in Visual Inspector Preview" frames the element for the code at
-  the cursor; "Next Instance" steps through repeated ones.
+  the cursor; "Next Instance" steps through repeated ones; Escape in the preview removes the frames.
+- **Keyboard:** with inspect mode on, Alt+arrow keys choose an element and Enter opens it.
 - **CSS rules and properties:** after a click, the rules of the element with their lines, the
   properties of the chosen rule with computed values and overridden ones struck through. Changes in
   `.css` files show while you type.

@@ -9,6 +9,14 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
+## HIG fixes (2026-12-24, card C7D4806B, branch `brain/hig-fix-inspector`)
+
+Narrow toolbar, scroll to and following and removing of highlights, keyboard choice of elements, start text,
+address without scheme, short address for generated pages, safe default in the trust dialog. Tests:
+`inspector.test.ts`, `php-site.test.ts`, `preview/*Test`, `HighlightStatusTest`. Open: the banner for an
+untrusted page (HIG finding H-6) waits for the owner's yes to a picture; it is not built. Not checked: VoiceOver,
+keyboard choice in a visible IDE on macOS. Release 0.1.0 does not contain these changes.
+
 ## Honest messages (2026-12-24, cards FE5B93EB and A5A3E581, PR 13 and 14)
 
 - A highlight is reported only after the page answered with the number of places it framed; nothing visible
@@ -22,8 +30,7 @@ Tests: `PageStatusTest`, `HighlightStatusTest`, `PageLoaderTest`, `inspector.tes
 Red in CI runs 51523164957, 51535626270 and 51539119623, green afterwards. The panel's JCEF wiring is covered
 only by the run in an IDE with pictures: `docs/research/honest-messages/`.
 
-Open: other rejected messages still show their wire code ("Error: …") in the status line. In a narrow tool
-window the existing toolbar cuts off the address field, at about 320 px it disappears.
+Open: other rejected messages still show their wire code ("Error: …") in the status line.
 
 ## Version 0.1.0 (2026-12-24, released)
 

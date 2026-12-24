@@ -14,4 +14,5 @@ interface PreviewSurface {
     fun highlight(message: BridgeMessage.Highlight, label: String)
     fun openFile(relativePath: String)
     fun focusAddressBar()
+    fun clearHighlight()
 }

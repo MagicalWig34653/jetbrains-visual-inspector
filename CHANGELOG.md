@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- In a narrow tool window the buttons move below the address field instead of hiding it.
+- A highlight scrolls the page to the framed element, and frames stay on their elements when the preview is resized or scrolled.
+- A highlight can be removed: Escape in the preview, or "Remove Highlight from Visual Inspector Preview".
+- With inspect mode on, Alt+arrow keys choose an element in the preview and Enter opens it.
+- Before the first page the preview says what to do.
+- `localhost:8000/page.php` works without typing `http://`.
+- Pages the plugin opens itself show a short address, and the trust dialog preselects "Cancel".
+
 ## 0.1.0 (2026-12-24)
 
 First release. Early development; requires WebStorm or PhpStorm 2026.2 or newer.

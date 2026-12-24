@@ -82,7 +82,7 @@ jobs:
           mkdir dist
           cp plugin/build/distributions/*.zip dist/
           node scripts/release.mjs update-xml dist/*.zip https://example.invalid/plugin.zip > dist/updatePlugins.xml
-          xmllint --noout dist/updatePlugins.xml
+          python3 -c 'import xml.dom.minidom as m; m.parse("dist/updatePlugins.xml")'
           cat dist/updatePlugins.xml
       - uses: actions/upload-artifact@v7
         with:

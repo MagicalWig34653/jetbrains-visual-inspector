@@ -46,7 +46,7 @@ run shown green, `./scripts/verify.sh --full` green, CI green, `docs/current-sta
 ## Next: Dreamweaver parity (owner, 2026-12-22; detail and acceptance in `docs/dreamweaver-parity.md`)
 
 In this order: 19. properties of the selected CSS rule. 20. related files bar. 21. window widths and
-media queries. 22. from a tag in the code to its CSS rules. 23. page structure tree. 24. external browsers
+media queries. 22. from a tag in the code to its CSS rules. 23. page structure tree (design waits for the owner, `docs/research/dom-tree/`). 24. external browsers
 (item 18). 25. editing in the preview, blocked: needs the owner's decision against ADR 0008.
 
 ## Later

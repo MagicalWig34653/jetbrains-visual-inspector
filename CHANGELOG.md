@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- "Highlight sent" and "Opened …" are shown only when it really happened.
+- A highlight is reported only when the page really framed something, with the number of places; otherwise a warning says that nothing matched.
+- "Opened …" is shown only when the file really opened.
+- Go reloads the same address again.
 - A page that does not load, for example because the web server is not running, says so and names the next step.
 
 ## 0.1.0 (2026-12-24)

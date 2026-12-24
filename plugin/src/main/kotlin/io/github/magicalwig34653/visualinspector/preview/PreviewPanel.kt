@@ -24,10 +24,15 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBTextField
-import com.intellij.ui.components.JBPanelWithEmptyText
+import com.intellij.util.ui.JBFont
+import com.intellij.util.ui.JBUI
+import java.awt.GridBagConstraints
+import java.awt.GridBagLayout
+import javax.swing.JTextPane
+import javax.swing.text.SimpleAttributeSet
+import javax.swing.text.StyleConstants
 import java.awt.CardLayout
 import org.cef.handler.CefLoadHandler
-import io.github.magicalwig34653.visualinspector.action.HighlightMessages
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
@@ -65,6 +70,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val modeQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val pathsQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val stylesQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    private val highlightedQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    /** What the running highlight is called in its result. */
+    @Volatile private var highlightLabel: String? = null
+    private val loader = PageLoader(browser::loadURL) { browser.cefBrowser.loadURL(it) }
     private val styleList = StyleListPanel(this, ::documentOf) { entry -> openStyle(entry.path!!, entry.offset) }
     private val status = JBLabel("Waiting for a preview page")
     private val trustButton = JButton("Trust this origin").apply { isVisible = false; addActionListener { onTrustButton() } }
@@ -75,8 +84,16 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     @Volatile private var loadFailure: String? = null
     /** True once the inspector script is in the loaded page. */
     @Volatile private var pageReady = false
-    /** Takes the preview's place when the page did not load. */
-    private val failurePane = JBPanelWithEmptyText()
+    /** Takes the preview's place when the page did not load; a text pane, so that the lines wrap when narrow. */
+    private val failureText = JTextPane().apply {
+        isEditable = false
+        isOpaque = false
+        font = JBFont.label()
+        border = JBUI.Borders.empty(16)
+    }
+    private val failurePane = JPanel(GridBagLayout()).apply {
+        add(failureText, GridBagConstraints().apply { weightx = 1.0; fill = GridBagConstraints.HORIZONTAL })
+    }
     private val pageCards = JPanel(CardLayout())
     /** Files that have elements in the loaded page, from their `data-vi-src` attributes (not from the URL). */
     @Volatile private var pagePaths: Set<String> = emptySet()
@@ -109,6 +126,22 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         Disposer.register(this, modeQuery)
         Disposer.register(this, pathsQuery)
         Disposer.register(this, stylesQuery)
+        Disposer.register(this, highlightedQuery)
+
+        highlightedQuery.addHandler { raw ->
+            // The count is page data: only a plain number is used.
+            val count = raw?.toIntOrNull()
+            val label = highlightLabel
+            if (count != null && count >= 0 && label != null && isMainFrameTrusted()) {
+                highlightLabel = null
+                val result = PageStatus.highlighted(label, count)
+                setStatus(result)
+                if (count == 0) ApplicationManager.getApplication().invokeLater({
+                    if (!disposed) host.warn(result)
+                }, ModalityState.any())
+            }
+            JBCefJSQuery.Response("ok")
+        }
 
         stylesQuery.addHandler { raw ->
             if (isMainFrameTrusted()) StylesReport.parse(raw)?.let(::showStyles)
@@ -220,13 +253,16 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 val modeSend = modeQuery.inject("on", "function(r){}", "function(c,m){}")
                 val pathsSend = pathsQuery.inject("p", "function(r){}", "function(c,m){}")
                 val stylesSend = stylesQuery.inject("s", "function(r){}", "function(c,m){}")
+                val highlightedSend = highlightedQuery.inject("n", "function(r){}", "function(c,m){}")
                 b?.executeJavaScript(
                     "window.__viSend=function(msg){$send};window.__viSend.mode=function(on){$modeSend};" +
                         "window.__viSend.paths=function(p){$pathsSend};window.__viSend.styles=function(s){$stylesSend};" +
+                        "window.__viSend.highlighted=function(n){$highlightedSend};" +
                         InspectorBundle.bootstrap(bundle, projectRoots()),
                     frame.url, 0,
                 )
                 pageReady = true
+                SwingUtilities.invokeLater { if (!disposed) host.clearWarning() }
                 SwingUtilities.invokeLater { if (!disposed) sync.pageLoaded() }
             }
         }, browser.cefBrowser)
@@ -262,17 +298,22 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         }
         loadFailure = null
         pageReady = false
+        host.clearWarning() // it is about the page before this one
         showCard(BROWSER_CARD)
         setStatus("Loading the page…")
-        browser.loadURL(url)
+        loader.go(url)
     }
 
     private fun showCard(card: String) = (pageCards.layout as CardLayout).show(pageCards, card)
 
     private fun showFailure(failure: String) {
-        failurePane.emptyText.clear().appendLine("The page did not load")
-        // One sentence per line: the empty text does not wrap.
-        failure.split(Regex("(?<=[.]) ")).forEach { failurePane.emptyText.appendLine(it) }
+        val title = "The page did not load"
+        // One sentence per line, in the normal text colour: this is the only instruction on screen.
+        failureText.text = title + "\n\n" + failure.replace(Regex("(?<=[.]) "), "\n")
+        val centered = SimpleAttributeSet().also { StyleConstants.setAlignment(it, StyleConstants.ALIGN_CENTER) }
+        failureText.styledDocument.setParagraphAttributes(0, failureText.document.length, centered, false)
+        val bold = SimpleAttributeSet().also { StyleConstants.setBold(it, true) }
+        failureText.styledDocument.setCharacterAttributes(0, title.length, bold, false)
         showCard(FAILURE_CARD)
     }
 
@@ -301,13 +342,9 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     override val pageProblem: String?
-        get() = loadFailure ?: when {
-            TrustedOrigins.originOf(browser.cefBrowser.url) == null -> PageStatus.NOTHING_LOADED
-            !isMainFrameTrusted() -> HighlightMessages.untrusted()
-            InspectorBundle.source == null -> InspectorBundle.MISSING_MESSAGE
-            !pageReady -> PageStatus.STILL_LOADING
-            else -> null
-        }
+        get() = PageStatus.problem(
+            loadFailure, browser.cefBrowser.url, isMainFrameTrusted(), InspectorBundle.source != null, pageReady,
+        )
 
     /** Opens a project HTML file in the preview. Safe to call from the EDT. */
     override fun openFile(relativePath: String) {
@@ -324,16 +361,28 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     /** IDE to page message (already built by the validated serializer). */
-    override fun sendToPage(message: BridgeMessage) {
+    private fun sendToPage(message: BridgeMessage) {
         if (!isMainFrameTrusted()) return
         val json = BridgeMessageValidator.serialize(message)
         browser.cefBrowser.executeJavaScript(
             "if(window.__viReceive)window.__viReceive(${GsonBuilder().create().toJson(json)});", PreviewUrlPolicy.BLANK, 0)
     }
 
+    override fun highlight(message: BridgeMessage.Highlight, label: String) {
+        expectHighlight(label)
+        sendToPage(message)
+    }
+
+    private fun expectHighlight(label: String) {
+        highlightLabel = label
+        setStatus("Highlighting $label…")
+    }
+
     /** Frames the elements a CSS selector applies to. */
-    override fun highlightSelector(selector: String) =
+    override fun highlightSelector(selector: String) {
+        expectHighlight(selector)
         runInPage("if(window.__viReceive&&window.__viReceive.selector)window.__viReceive.selector(${GsonBuilder().create().toJson(selector)});")
+    }
 
     private fun runInPage(script: String) {
         if (isMainFrameTrusted()) browser.cefBrowser.executeJavaScript(script, PreviewUrlPolicy.BLANK, 0)
@@ -436,9 +485,6 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             trustButton.toolTipText = origin
         }
     }
-
-    /** Shows [text] in the status line (any thread). */
-    override fun showStatus(text: String) = setStatus(text)
 
     private fun originOfRaw(url: String?): String? =
         try { URI(url ?: return null).let { "${it.scheme}://${it.host}:${it.port}" } } catch (e: java.net.URISyntaxException) { null }

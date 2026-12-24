@@ -1,5 +1,6 @@
 package io.github.magicalwig34653.visualinspector.preview
 
+import io.github.magicalwig34653.visualinspector.action.HighlightMessages
 import io.github.magicalwig34653.visualinspector.bridge.PageMessageHandler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,6 +23,23 @@ class PageStatusTest {
             "Could not open gone.css: the file is not in this project. Reload the page and try again.",
             PageStatus.opened("gone.css", navigate("gone.css")),
         )
+    }
+
+    @Test fun aHighlightIsOnlySuccessfulWhenThePageFramedSomething() {
+        assertEquals("Highlighted .name in 3 places", PageStatus.highlighted(".name", 3))
+        assertEquals("Highlighted .name in 1 place", PageStatus.highlighted(".name", 1))
+        assertEquals("Nothing visible on the page matches .name.", PageStatus.highlighted(".name", 0))
+    }
+
+    @Test fun thePreviewSaysWhyNothingCanReachThePage() {
+        val url = "http://localhost:8000/"
+        fun problem(failure: String? = null, at: String? = url, trusted: Boolean = true, ready: Boolean = true) =
+            PageStatus.problem(failure, at, trusted, true, ready)
+        assertEquals(PageStatus.NOTHING_LOADED, problem(at = "about:blank", trusted = false))
+        assertEquals(HighlightMessages.untrusted(), problem(trusted = false))
+        assertEquals(PageStatus.STILL_LOADING, problem(ready = false))
+        assertEquals("gone", problem(failure = "gone", trusted = false))
+        assertNull(problem())
     }
 
     @Test fun aServerThatIsNotRunningIsNamedWithTheNextStep() {

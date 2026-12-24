@@ -424,6 +424,19 @@ test("a new highlight replaces the previous one; clear removes all boxes", () =>
   assert.equal(highlightBoxes().length, 0);
 });
 
+test("every highlight tells the host how many places it framed", () => {
+  const counts: number[] = [];
+  body.child("p", "a.html:9");
+  body.child("p", "a.html:9");
+  body.child("p", "a.html:11").rect = { left: 0, top: 0, width: 0, height: 0 };
+  inspector = startInspector({ ...h.transport, highlighted: (n: number) => void counts.push(n) } as Transport);
+  inspector.receive('{"v":1,"type":"highlight","path":"a.html","offset":9}');
+  inspector.receive('{"v":1,"type":"highlight","path":"other.html","offset":9}');
+  inspector.receive('{"v":1,"type":"highlight","path":"a.html","offset":11}'); // hidden: nothing to see
+  inspector.receive('{"v":1,"type":"clear"}');
+  assert.deepEqual(counts, [2, 0, 0]);
+});
+
 test("highlight for a location that is not in the page draws nothing", () => {
   body.child("li", "a.html:9");
   inspector = startInspector(h.transport);

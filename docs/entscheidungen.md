@@ -23,3 +23,4 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 | 2026-12-23 | „Überschrieben“ und berechnete Werte bestimmt die Seite, Namen und Zeilen liest die IDE aus der Datei (ADR 0014) | Nur der Browser kennt die Kaskade; Zeilen nie raten |
 
 - 2026-12-24: Erstes Release ist 0.1.0, nur als Quellstand (kein Plugin-ZIP, kein Marketplace). Grund: frühe Entwicklung; der Auftrag f-8daa42ff verlangt nur ein GitHub-Release mit Notizen.
+- 2026-12-24: Lädt die Seite nicht, zeigt die Vorschau an ihrer Stelle einen IDE-Leerzustand mit nächstem Schritt, keinen eigenen Knopf („Go“ lädt neu); Texte englisch wie die übrige Oberfläche. Grund: Die Fehlerseite des Browsers wird von unserer Navigationsregel blockiert; jede Funktion gibt es nur einmal.

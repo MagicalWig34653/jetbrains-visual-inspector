@@ -24,6 +24,10 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBTextField
+import com.intellij.ui.components.JBPanelWithEmptyText
+import java.awt.CardLayout
+import org.cef.handler.CefLoadHandler
+import io.github.magicalwig34653.visualinspector.action.HighlightMessages
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
@@ -67,6 +71,13 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val trustedOrigins = project.service<TrustedOriginsService>()
     /** Normalized origin of the main frame after the last load (null: none or not allowed). */
     @Volatile private var currentOrigin: String? = null
+    /** Why the last main frame load failed, until the next navigation starts. */
+    @Volatile private var loadFailure: String? = null
+    /** True once the inspector script is in the loaded page. */
+    @Volatile private var pageReady = false
+    /** Takes the preview's place when the page did not load. */
+    private val failurePane = JBPanelWithEmptyText()
+    private val pageCards = JPanel(CardLayout())
     /** Files that have elements in the loaded page, from their `data-vi-src` attributes (not from the URL). */
     @Volatile private var pagePaths: Set<String> = emptySet()
     private val inspectToggle = inspectToggleButton().apply {
@@ -132,10 +143,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                         .find(reply)?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }
                     setStatus(
                         when {
+                            m is BridgeMessage.Navigate -> PageStatus.opened(m.path, reply, m.label)
                             code != null -> "Error: ${code} (${m::class.simpleName})"
                             m is BridgeMessage.Hello -> "Inspector ready"
-                            m is BridgeMessage.Navigate -> "Opened ${m.path}" + (m.label?.let { " ($it)" } ?: "")
-                            m is BridgeMessage.Unmappable -> "Unmappable: <${m.tag}> has no source location"
+                                                        m is BridgeMessage.Unmappable -> "Unmappable: <${m.tag}> has no source location"
                             else -> "Received ${m::class.simpleName}"
                         },
                     )
@@ -144,19 +155,44 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             JBCefJSQuery.Response(reply)
         }
 
+        // The browser's own error page would be vetoed by the navigation policy and leave a blank view.
+        browser.setErrorPage { _, _, _ -> null }
+
         val client = browser.jbCefClient
         client.addRequestHandler(object : CefRequestHandlerAdapter() {
             override fun onBeforeBrowse(
                 b: CefBrowser?, frame: CefFrame?, request: CefRequest?, userGesture: Boolean, isRedirect: Boolean,
-            ): Boolean = !PreviewUrlPolicy.isAllowedNavigation(request?.url) // true cancels
+            ): Boolean {
+                val allowed = PreviewUrlPolicy.isAllowedNavigation(request?.url)
+                if (allowed && frame?.isMain == true) {
+                    loadFailure = null
+                    pageReady = false
+                    SwingUtilities.invokeLater { if (!disposed) showCard(BROWSER_CARD) }
+                }
+                return !allowed // true cancels
+            }
         }, browser.cefBrowser)
         client.addLifeSpanHandler(object : CefLifeSpanHandlerAdapter() {
             override fun onBeforePopup(b: CefBrowser?, frame: CefFrame?, targetUrl: String?, targetFrameName: String?): Boolean =
                 true // never open popups
         }, browser.cefBrowser)
         client.addLoadHandler(object : CefLoadHandlerAdapter() {
-            override fun onLoadEnd(b: CefBrowser?, frame: CefFrame?, httpStatusCode: Int) {
+            override fun onLoadError(
+                b: CefBrowser?, frame: CefFrame?, errorCode: CefLoadHandler.ErrorCode?, errorText: String?, failedUrl: String?,
+            ) {
                 if (frame?.isMain != true) return
+                val failure = PageStatus.loadFailure(failedUrl.orEmpty(), errorCode?.code ?: 0) ?: return
+                loadFailure = failure
+                pagePaths = emptySet()
+                loadedRelativePath = null
+                currentOrigin = null
+                updateTrustUi()
+                setStatus("Page not loaded")
+                SwingUtilities.invokeLater { if (!disposed) showFailure(failure) }
+            }
+
+            override fun onLoadEnd(b: CefBrowser?, frame: CefFrame?, httpStatusCode: Int) {
+                if (frame?.isMain != true || loadFailure != null) return
                 pagePaths = emptySet()
                 SwingUtilities.invokeLater { if (!disposed) styleList.clear() }
                 val origin = TrustedOrigins.originOf(frame.url)
@@ -187,6 +223,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                         InspectorBundle.bootstrap(bundle, projectRoots()),
                     frame.url, 0,
                 )
+                pageReady = true
                 SwingUtilities.invokeLater { if (!disposed) sync.pageLoaded() }
             }
         }, browser.cefBrowser)
@@ -205,7 +242,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         }
         component.add(bar, BorderLayout.NORTH)
         val split = OnePixelSplitter(true, 0.65f).apply {
-            firstComponent = browser.component
+            firstComponent = pageCards.apply {
+                add(browser.component, BROWSER_CARD)
+                add(failurePane, FAILURE_CARD)
+            }
             secondComponent = styleList
         }
         component.add(split, BorderLayout.CENTER)
@@ -218,6 +258,15 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             return
         }
         browser.loadURL(url)
+    }
+
+    private fun showCard(card: String) = (pageCards.layout as CardLayout).show(pageCards, card)
+
+    private fun showFailure(failure: String) {
+        failurePane.emptyText.clear().appendLine("The page did not load")
+        // One sentence per line: the empty text does not wrap.
+        failure.split(Regex("(?<=[.]) ")).forEach { failurePane.emptyText.appendLine(it) }
+        showCard(FAILURE_CARD)
     }
 
     private fun loadBuiltInServer() {
@@ -244,7 +293,14 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         return authed + (if ('?' in authed) "&" else "?") + "${PreviewGate.PARAM}=$token"
     }
 
-    override val pageProblem: String? get() = null
+    override val pageProblem: String?
+        get() = loadFailure ?: when {
+            TrustedOrigins.originOf(browser.cefBrowser.url) == null -> PageStatus.NOTHING_LOADED
+            !isMainFrameTrusted() -> HighlightMessages.untrusted()
+            InspectorBundle.source == null -> InspectorBundle.MISSING_MESSAGE
+            !pageReady -> PageStatus.STILL_LOADING
+            else -> null
+        }
 
     /** Opens a project HTML file in the preview. Safe to call from the EDT. */
     override fun openFile(relativePath: String) {
@@ -382,6 +438,11 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
     private fun setStatus(text: String) {
         ApplicationManager.getApplication().invokeLater({ if (!disposed) status.text = text }, ModalityState.any())
+    }
+
+    private companion object {
+        const val BROWSER_CARD = "browser"
+        const val FAILURE_CARD = "failure"
     }
 
     override fun dispose() {

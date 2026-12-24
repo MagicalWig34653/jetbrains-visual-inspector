@@ -21,3 +21,5 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 | 2026-12-22 | Der Inspect-Knopf nennt seinen Zustand im Text („Inspect: on/off“) | Das IDE-Theme zeichnet den gedrückten Umschalter wie jeden Knopf |
 | 2026-12-23 | Eigenschaften der gewählten Regel stehen als zweite Liste neben der Regelliste; die stärkste Regel ist gleich gewählt (ADR 0014) | Jede Regel und jede Eigenschaft bleibt mit einem Klick erreichbar |
 | 2026-12-23 | „Überschrieben“ und berechnete Werte bestimmt die Seite, Namen und Zeilen liest die IDE aus der Datei (ADR 0014) | Nur der Browser kennt die Kaskade; Zeilen nie raten |
+
+- 2026-12-24: Erstes Release ist 0.1.0, nur als Quellstand (kein Plugin-ZIP, kein Marketplace). Grund: frühe Entwicklung; der Auftrag f-8daa42ff verlangt nur ein GitHub-Release mit Notizen.

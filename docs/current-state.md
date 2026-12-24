@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
+Last updated: 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
@@ -8,6 +8,10 @@ Phase: 0 and 1 finished. Phase 2 (MVP for static HTML) is functionally done and 
 tests; only the exit criterion's remaining manual/real-engine checks and PhpStorm are open (see
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
+
+## Version 0.1.0 (2026-12-24)
+
+First release prepared: plugin version, `CHANGELOG.md`, README and the plugin description.
 
 ## Rule properties (2026-12-23, ADR 0014, branch `brain/css-rule-properties-9d9cfef7`)
 
@@ -83,13 +87,10 @@ in "Verification status".
 
 ## Implemented
 
-- Plugin scaffold in `plugin/`: loads in the IDE and registers a placeholder tool window.
-- TypeScript toolchain in `browser-extension/`: a protocol version constant and a smoke test.
-- Project tooling: agents, skills, hooks, verification scripts, CI.
+Preview, navigation in both directions, CSS rules and properties, live CSS, PHP prepend script and the
+Vue adapter (see the sections above and `CHANGELOG.md`).
 
-**Not implemented:** JCEF preview, DOM inspector, highlighting, navigation in either direction,
-bridge protocol, browser extensions, framework adapters. The design in `docs/architecture.md` is
-preliminary; ADR 0004 and 0005 are `Proposed`.
+**Not implemented:** Chrome and Firefox extensions, React and Svelte adapters, dev server/HMR behaviour.
 
 ## Verification status
 

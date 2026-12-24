@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
+Last updated: 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
@@ -8,6 +8,20 @@ Phase: 0 and 1 finished. Phase 2 (MVP for static HTML) is functionally done and 
 tests; only the exit criterion's remaining manual/real-engine checks and PhpStorm are open (see
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
+
+## Honest messages (2026-12-24, cards FE5B93EB and A5A3E581, PR 13)
+
+- "Highlight sent" and "Opened …" appear only when it happened. A highlight into a page that did not load, is
+  not trusted or is still loading warns instead (`PreviewPanel.pageProblem`).
+- A page that does not load (server not started) is replaced by a message with the next step
+  (`preview/PageStatus.kt`); the browser's own error page is covered.
+
+Tests: `PageStatusTest`, `HighlightStatusTest` (red in CI run 51523164957: 118 tests, 3 failed; then green).
+The panel's load events are not covered by a test (no JCEF in tests). Run in an IDE with pictures:
+`docs/research/honest-messages/`.
+
+Open: a highlight whose selector or element matches nothing in the page still says "Highlight sent" (the page
+sends no answer back); other rejected messages still show their wire code ("Error: …") in the status line.
 
 ## Version 0.1.0 (2026-12-24)
 

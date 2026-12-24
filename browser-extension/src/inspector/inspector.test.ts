@@ -710,3 +710,23 @@ test("Alt+arrows stay with the page when inspect mode is off", () => {
   dispatch("keydown", e);
   assert.equal(e.defaultPrevented, false);
 });
+
+test("scrolling moves the hover frame along and never pulls the page back to the chosen element", () => {
+  const el = body.child("li", "a.html:9");
+  inspector = startInspector(h.transport);
+  inspector.setInspectMode(true);
+  dispatch("keydown", event(body, { key: "ArrowDown", alt: true }));
+  const scrolls = el.scrolledIntoView.length;
+  el.rect = { left: 10, top: 300, width: 30, height: 40 };
+  dispatch("scroll", event(el));
+  flushFrames();
+  assert.equal(el.scrolledIntoView.length, scrolls);
+  assert.equal(hoverBox().style.top, "307px");
+  dispatch("pointermove", event(el));
+  flushFrames();
+  el.rect = { left: 10, top: 100, width: 30, height: 40 };
+  dispatch("scroll", event(el));
+  flushFrames();
+  assert.equal(hoverBox().style.display, "block");
+  assert.equal(hoverBox().style.top, "107px");
+});

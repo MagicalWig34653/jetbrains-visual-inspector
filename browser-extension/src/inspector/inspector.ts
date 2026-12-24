@@ -75,6 +75,8 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   const hlBoxes: { box: HTMLElement; el: Element }[] = [];
   /** Element chosen with the keyboard; the pointer takes over again as soon as it moves. */
   let cursor: Element | null = null;
+  /** Element under the hover frame, so the frame can follow it. */
+  let hovered: Element | null = null;
   let follow = 0;
 
   const mapped = (el: Element) => findMapped(el, adapters);
@@ -91,6 +93,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   }
 
   function hideHover(): void {
+    hovered = null;
     hoverBox.style.display = "none";
     tip.style.display = "none";
   }
@@ -101,6 +104,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     pending = null;
     if (disposed || !inspect || !el || !el.isConnected) return hideHover();
     const m = mapped(el);
+    hovered = el;
     place(hoverBox, el);
     const where = m?.component ? `<${m.component}>  ${m.location.path}` : m?.location.path;
     const name = labelOf(el) ?? el.tagName.toLowerCase();
@@ -209,8 +213,9 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     follow = win.requestAnimationFrame(() => {
       follow = 0;
       replaceFrames();
-      if (cursor?.isConnected) showCursor(cursor);
-      else hideHover();
+      if (!hovered) return;
+      pending = hovered;
+      paintHover();
     });
   }
 

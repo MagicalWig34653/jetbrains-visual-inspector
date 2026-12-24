@@ -9,6 +9,11 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
+## HIG audit (2026-12-24, card 020EFA17)
+
+Independent review of all views, no product code changed: findings, severity and unchecked views in
+`docs/research/hig-audit/README.md` (German). One blocker (address field vanishes in a very narrow tool window).
+
 ## Honest messages (2026-12-24, cards FE5B93EB and A5A3E581, PR 13 and 14)
 
 - A highlight is reported only after the page answered with the number of places it framed; nothing visible

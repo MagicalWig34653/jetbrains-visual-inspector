@@ -29,6 +29,7 @@ import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
 import com.intellij.util.Urls
 import io.github.magicalwig34653.visualinspector.action.PreviewHost
+import io.github.magicalwig34653.visualinspector.action.PreviewSurface
 import io.github.magicalwig34653.visualinspector.bridge.BridgeMessage
 import io.github.magicalwig34653.visualinspector.bridge.BridgeMessageValidator
 import io.github.magicalwig34653.visualinspector.bridge.PageMessageHandler
@@ -54,7 +55,7 @@ import javax.swing.JPanel
  * Minimal JCEF preview: address field, navigation veto, JS bridge round trip.
  * Must only be created when `JBCefApp.isSupported()` is true. Everything is disposed with [parent].
  */
-class PreviewPanel(private val project: Project, parent: Disposable) : Disposable {
+class PreviewPanel(private val project: Project, parent: Disposable) : Disposable, PreviewSurface {
     private val browser: JBCefBrowser = JBCefBrowser.createBuilder().setUrl(PreviewUrlPolicy.BLANK).build()
     private val query: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val modeQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
@@ -72,7 +73,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         toolTipText = "Inspect mode: hover frames elements, click opens the source (Alt+click in the page also toggles)"
     }
     /** Project-relative path of the HTML file currently shown (null when not an IDE-served project page). */
-    @Volatile var loadedRelativePath: String? = null
+    @Volatile override var loadedRelativePath: String? = null
         private set
     private val address = JBTextField("http://localhost:63342/")
     private val token = PreviewGate.newToken()
@@ -243,8 +244,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         return authed + (if ('?' in authed) "&" else "?") + "${PreviewGate.PARAM}=$token"
     }
 
+    override val pageProblem: String? get() = null
+
     /** Opens a project HTML file in the preview. Safe to call from the EDT. */
-    fun openFile(relativePath: String) {
+    override fun openFile(relativePath: String) {
         ApplicationManager.getApplication().executeOnPooledThread {
             val url = previewUrl(relativePath)
             ApplicationManager.getApplication().invokeLater({
@@ -258,7 +261,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     /** IDE to page message (already built by the validated serializer). */
-    fun sendToPage(message: BridgeMessage) {
+    override fun sendToPage(message: BridgeMessage) {
         if (!isMainFrameTrusted()) return
         val json = BridgeMessageValidator.serialize(message)
         browser.cefBrowser.executeJavaScript(
@@ -266,7 +269,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     /** Frames the elements a CSS selector applies to. */
-    fun highlightSelector(selector: String) =
+    override fun highlightSelector(selector: String) =
         runInPage("if(window.__viReceive&&window.__viReceive.selector)window.__viReceive.selector(${GsonBuilder().create().toJson(selector)});")
 
     private fun runInPage(script: String) {
@@ -297,8 +300,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     private fun openStyle(path: String, offset: Int) {
-        messageHandler.navigate(path, offset, null)
-        setStatus("Opened $path")
+        setStatus(PageStatus.opened(path, messageHandler.navigate(path, offset, null)))
     }
 
     private fun setInspectMode(on: Boolean) {
@@ -322,14 +324,14 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     } catch (e: java.net.URISyntaxException) { null }
 
     /** True when the file has elements in the loaded page (matched by attribute paths, so PHP includes work). */
-    fun showsFile(relativePath: String): Boolean = loadedRelativePath == relativePath || relativePath in pagePaths
+    override fun showsFile(relativePath: String): Boolean = loadedRelativePath == relativePath || relativePath in pagePaths
 
     /** A PHP file without markup of its own (settings, data) still shapes a PHP page. */
     private fun changesPage(relativePath: String): Boolean =
         showsFile(relativePath) || relativePath.endsWith(".php") && pagePaths.any { it.endsWith(".php") }
 
     /** Puts the cursor in the address field so the user can type the URL of a PHP page (the plugin starts no server). */
-    fun focusAddressBar() {
+    override fun focusAddressBar() {
         address.selectAll()
         address.requestFocusInWindow()
     }
@@ -373,7 +375,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     /** Shows [text] in the status line (any thread). */
-    fun showStatus(text: String) = setStatus(text)
+    override fun showStatus(text: String) = setStatus(text)
 
     private fun originOfRaw(url: String?): String? =
         try { URI(url ?: return null).let { "${it.scheme}://${it.host}:${it.port}" } } catch (e: java.net.URISyntaxException) { null }

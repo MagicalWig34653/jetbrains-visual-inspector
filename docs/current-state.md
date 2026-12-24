@@ -13,7 +13,7 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 
 Waiting for the owner's decision on the pictures in `docs/research/dom-tree/`. No interface built, not merged.
 Prepared: `inheritedStyles` (`browser-extension/src/inspector/styles.ts`), the origin of inherited CSS, not yet
-sent to the IDE. Verified: `npm run typecheck`, `npm test` (277 and 6), `php-site.test.ts` 25 of 25 in Chromium.
+sent to the IDE. Verified: `npm run typecheck`, `npm test` (278 and 6), `php-site.test.ts` 26 of 26 in Chromium.
 
 ## Honest messages (2026-12-24, cards FE5B93EB and A5A3E581, PR 13 and 14)
 

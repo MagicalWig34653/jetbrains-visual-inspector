@@ -2,10 +2,10 @@
 
 | Zustand/Ansicht | Bild | Anhang |
 | --- | --- | --- |
-| Sehr schmales Werkzeugfenster, dunkel: Adressfeld fehlt (B1) | 1-adressfeld-weg-sehr-schmal-markiert.png | Brain (ersetzt ECCAC608) |
-| Seite nicht geladen, hell: leere Listen (M-1, N-2) | 2-leere-listen-markiert.png | Brain (ersetzt 447BE332) |
-| Seite nicht geladen, dunkel: Meldung doppelt (M-2) | 3-meldung-doppelt-abgeschnitten-markiert.png | Brain (ersetzt F943BA2E) |
-| Nichts gefunden, hell: Blase verdeckt Knopf (M-3, H-6) | 4-meldung-verdeckt-knopf-markiert.png | Brain (ersetzt AC0D34D3) |
+| Sehr schmales Werkzeugfenster, dunkel: Adressfeld fehlt (B1) | 1-adressfeld-weg-sehr-schmal-markiert.png | B874D793-CD48-423B-8334-8341E1341091 |
+| Seite nicht geladen, hell: leere Listen (M-1, N-2) | 2-leere-listen-markiert.png | BCB923C9-B3CC-44C1-8C56-25FEA2B4337D |
+| Seite nicht geladen, dunkel: Meldung doppelt (M-2) | 3-meldung-doppelt-abgeschnitten-markiert.png | 34510EB2-32E2-4807-9A63-17736876DCC7 |
+| Nichts gefunden, hell: Blase verdeckt Knopf (M-3, H-6) | 4-meldung-verdeckt-knopf-markiert.png | A0B0237E-49A4-4733-A839-E853A2E2B2A7 |
 
 | Kriterium | Beleg |
 | --- | --- |

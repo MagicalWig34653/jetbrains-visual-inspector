@@ -1,0 +1,34 @@
+package io.github.magicalwig34653.visualinspector.preview
+
+import com.google.gson.JsonParser
+import java.net.URI
+import java.net.URISyntaxException
+
+/** Status texts of the preview: success only when something really happened. */
+object PageStatus {
+    private const val ERR_ABORTED = -3
+    private const val ERR_CONNECTION_REFUSED = -102
+
+    const val NOTHING_LOADED = "The preview has not loaded a page yet. Enter its address and press Go."
+    const val STILL_LOADING = "The page is still loading. Try again in a moment."
+
+    /** Status after a `navigate` for [path], judged by the handler's [reply]. */
+    fun opened(path: String, reply: String, label: String? = null): String =
+        if (JsonParser.parseString(reply).asJsonObject.get("type").asString == "ack") {
+            "Opened $path" + (label?.let { " ($it)" } ?: "")
+        } else {
+            "Could not open $path: the file is not in this project. Reload the page and try again."
+        }
+
+    /** Text for a main frame that did not load, or null when [errorCode] is only a cancelled navigation. */
+    fun loadFailure(url: String, errorCode: Int): String? {
+        if (errorCode == ERR_ABORTED) return null
+        val server = try { URI(url).rawAuthority } catch (e: URISyntaxException) { null } ?: url
+        return if (errorCode == ERR_CONNECTION_REFUSED) {
+            "Nothing is answering at $server. Start your web server, then press Go. " +
+                "For PHP: Tools > Copy PHP Server Command for Visual Inspector."
+        } else {
+            "$server did not load the page. Check the server and the address. Then press Go."
+        }
+    }
+}

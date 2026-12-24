@@ -111,6 +111,7 @@ private fun highlight(e: AnActionEvent, next: Boolean) {
     val host = project.service<PreviewHost>()
     val panel = host.panel ?: return warn(project, HighlightMessages.NO_PREVIEW)
     val rel = project.relativePathOf(file) ?: return
+    panel.pageProblem?.let { return warn(project, it) }
     // In a CSS rule (a .css file or a <style> block) the preview frames what the rule applies to.
     val text = editor.document.text
     val selector = if (file.isStylesheet()) CssRules.selectorAt(text, editor.caretModel.offset)

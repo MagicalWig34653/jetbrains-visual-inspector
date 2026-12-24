@@ -24,11 +24,16 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBTextField
+import com.intellij.ui.components.JBPanelWithEmptyText
+import java.awt.CardLayout
+import org.cef.handler.CefLoadHandler
+import io.github.magicalwig34653.visualinspector.action.HighlightMessages
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
 import com.intellij.util.Urls
 import io.github.magicalwig34653.visualinspector.action.PreviewHost
+import io.github.magicalwig34653.visualinspector.action.PreviewSurface
 import io.github.magicalwig34653.visualinspector.bridge.BridgeMessage
 import io.github.magicalwig34653.visualinspector.bridge.BridgeMessageValidator
 import io.github.magicalwig34653.visualinspector.bridge.PageMessageHandler
@@ -54,7 +59,7 @@ import javax.swing.JPanel
  * Minimal JCEF preview: address field, navigation veto, JS bridge round trip.
  * Must only be created when `JBCefApp.isSupported()` is true. Everything is disposed with [parent].
  */
-class PreviewPanel(private val project: Project, parent: Disposable) : Disposable {
+class PreviewPanel(private val project: Project, parent: Disposable) : Disposable, PreviewSurface {
     private val browser: JBCefBrowser = JBCefBrowser.createBuilder().setUrl(PreviewUrlPolicy.BLANK).build()
     private val query: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val modeQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
@@ -66,13 +71,20 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val trustedOrigins = project.service<TrustedOriginsService>()
     /** Normalized origin of the main frame after the last load (null: none or not allowed). */
     @Volatile private var currentOrigin: String? = null
+    /** Why the last main frame load failed, until the user loads again or a page answers. */
+    @Volatile private var loadFailure: String? = null
+    /** True once the inspector script is in the loaded page. */
+    @Volatile private var pageReady = false
+    /** Takes the preview's place when the page did not load. */
+    private val failurePane = JBPanelWithEmptyText()
+    private val pageCards = JPanel(CardLayout())
     /** Files that have elements in the loaded page, from their `data-vi-src` attributes (not from the URL). */
     @Volatile private var pagePaths: Set<String> = emptySet()
     private val inspectToggle = inspectToggleButton().apply {
         toolTipText = "Inspect mode: hover frames elements, click opens the source (Alt+click in the page also toggles)"
     }
     /** Project-relative path of the HTML file currently shown (null when not an IDE-served project page). */
-    @Volatile var loadedRelativePath: String? = null
+    @Volatile override var loadedRelativePath: String? = null
         private set
     private val address = JBTextField("http://localhost:63342/")
     private val token = PreviewGate.newToken()
@@ -131,9 +143,9 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                         .find(reply)?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }
                     setStatus(
                         when {
+                            m is BridgeMessage.Navigate -> PageStatus.opened(m.path, reply, m.label)
                             code != null -> "Error: ${code} (${m::class.simpleName})"
                             m is BridgeMessage.Hello -> "Inspector ready"
-                            m is BridgeMessage.Navigate -> "Opened ${m.path}" + (m.label?.let { " ($it)" } ?: "")
                             m is BridgeMessage.Unmappable -> "Unmappable: <${m.tag}> has no source location"
                             else -> "Received ${m::class.simpleName}"
                         },
@@ -143,19 +155,47 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             JBCefJSQuery.Response(reply)
         }
 
+        // The failure pane takes the place of the IDE's error page.
+        browser.setErrorPage { _, _, _ -> null }
+
         val client = browser.jbCefClient
         client.addRequestHandler(object : CefRequestHandlerAdapter() {
             override fun onBeforeBrowse(
                 b: CefBrowser?, frame: CefFrame?, request: CefRequest?, userGesture: Boolean, isRedirect: Boolean,
-            ): Boolean = !PreviewUrlPolicy.isAllowedNavigation(request?.url) // true cancels
+            ): Boolean {
+                val allowed = PreviewUrlPolicy.isAllowedNavigation(request?.url)
+                // The failure stays: the browser also navigates to show its own error page for the same address.
+                if (allowed && frame?.isMain == true) pageReady = false
+                return !allowed // true cancels
+            }
         }, browser.cefBrowser)
         client.addLifeSpanHandler(object : CefLifeSpanHandlerAdapter() {
             override fun onBeforePopup(b: CefBrowser?, frame: CefFrame?, targetUrl: String?, targetFrameName: String?): Boolean =
                 true // never open popups
         }, browser.cefBrowser)
         client.addLoadHandler(object : CefLoadHandlerAdapter() {
+            override fun onLoadError(
+                b: CefBrowser?, frame: CefFrame?, errorCode: CefLoadHandler.ErrorCode?, errorText: String?, failedUrl: String?,
+            ) {
+                if (frame?.isMain != true) return
+                val failure = PageStatus.loadFailure(failedUrl.orEmpty(), errorCode?.code ?: 0) ?: return
+                loadFailure = failure
+                pagePaths = emptySet()
+                loadedRelativePath = null
+                currentOrigin = null
+                updateTrustUi()
+                setStatus("Page not loaded")
+                SwingUtilities.invokeLater { if (!disposed) showFailure(failure) }
+            }
+
             override fun onLoadEnd(b: CefBrowser?, frame: CefFrame?, httpStatusCode: Int) {
                 if (frame?.isMain != true) return
+                // Only a page that answered ends a failure; the browser's own error page has no HTTP status.
+                if (loadFailure != null) {
+                    if (httpStatusCode < 100) return
+                    loadFailure = null
+                    SwingUtilities.invokeLater { if (!disposed) showCard(BROWSER_CARD) }
+                }
                 pagePaths = emptySet()
                 SwingUtilities.invokeLater { if (!disposed) styleList.clear() }
                 val origin = TrustedOrigins.originOf(frame.url)
@@ -186,6 +226,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                         InspectorBundle.bootstrap(bundle, projectRoots()),
                     frame.url, 0,
                 )
+                pageReady = true
                 SwingUtilities.invokeLater { if (!disposed) sync.pageLoaded() }
             }
         }, browser.cefBrowser)
@@ -204,7 +245,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         }
         component.add(bar, BorderLayout.NORTH)
         val split = OnePixelSplitter(true, 0.65f).apply {
-            firstComponent = browser.component
+            firstComponent = pageCards.apply {
+                add(browser.component, BROWSER_CARD)
+                add(failurePane, FAILURE_CARD)
+            }
             secondComponent = styleList
         }
         component.add(split, BorderLayout.CENTER)
@@ -216,7 +260,20 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             Messages.showErrorDialog(project, "Only http://localhost and http://127.0.0.1 URLs can be previewed.", "Visual Inspector")
             return
         }
+        loadFailure = null
+        pageReady = false
+        showCard(BROWSER_CARD)
+        setStatus("Loading the page…")
         browser.loadURL(url)
+    }
+
+    private fun showCard(card: String) = (pageCards.layout as CardLayout).show(pageCards, card)
+
+    private fun showFailure(failure: String) {
+        failurePane.emptyText.clear().appendLine("The page did not load")
+        // One sentence per line: the empty text does not wrap.
+        failure.split(Regex("(?<=[.]) ")).forEach { failurePane.emptyText.appendLine(it) }
+        showCard(FAILURE_CARD)
     }
 
     private fun loadBuiltInServer() {
@@ -243,8 +300,17 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         return authed + (if ('?' in authed) "&" else "?") + "${PreviewGate.PARAM}=$token"
     }
 
+    override val pageProblem: String?
+        get() = loadFailure ?: when {
+            TrustedOrigins.originOf(browser.cefBrowser.url) == null -> PageStatus.NOTHING_LOADED
+            !isMainFrameTrusted() -> HighlightMessages.untrusted()
+            InspectorBundle.source == null -> InspectorBundle.MISSING_MESSAGE
+            !pageReady -> PageStatus.STILL_LOADING
+            else -> null
+        }
+
     /** Opens a project HTML file in the preview. Safe to call from the EDT. */
-    fun openFile(relativePath: String) {
+    override fun openFile(relativePath: String) {
         ApplicationManager.getApplication().executeOnPooledThread {
             val url = previewUrl(relativePath)
             ApplicationManager.getApplication().invokeLater({
@@ -258,7 +324,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     /** IDE to page message (already built by the validated serializer). */
-    fun sendToPage(message: BridgeMessage) {
+    override fun sendToPage(message: BridgeMessage) {
         if (!isMainFrameTrusted()) return
         val json = BridgeMessageValidator.serialize(message)
         browser.cefBrowser.executeJavaScript(
@@ -266,7 +332,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     /** Frames the elements a CSS selector applies to. */
-    fun highlightSelector(selector: String) =
+    override fun highlightSelector(selector: String) =
         runInPage("if(window.__viReceive&&window.__viReceive.selector)window.__viReceive.selector(${GsonBuilder().create().toJson(selector)});")
 
     private fun runInPage(script: String) {
@@ -297,8 +363,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     private fun openStyle(path: String, offset: Int) {
-        messageHandler.navigate(path, offset, null)
-        setStatus("Opened $path")
+        setStatus(PageStatus.opened(path, messageHandler.navigate(path, offset, null)))
     }
 
     private fun setInspectMode(on: Boolean) {
@@ -322,14 +387,14 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     } catch (e: java.net.URISyntaxException) { null }
 
     /** True when the file has elements in the loaded page (matched by attribute paths, so PHP includes work). */
-    fun showsFile(relativePath: String): Boolean = loadedRelativePath == relativePath || relativePath in pagePaths
+    override fun showsFile(relativePath: String): Boolean = loadedRelativePath == relativePath || relativePath in pagePaths
 
     /** A PHP file without markup of its own (settings, data) still shapes a PHP page. */
     private fun changesPage(relativePath: String): Boolean =
         showsFile(relativePath) || relativePath.endsWith(".php") && pagePaths.any { it.endsWith(".php") }
 
     /** Puts the cursor in the address field so the user can type the URL of a PHP page (the plugin starts no server). */
-    fun focusAddressBar() {
+    override fun focusAddressBar() {
         address.selectAll()
         address.requestFocusInWindow()
     }
@@ -373,13 +438,18 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     /** Shows [text] in the status line (any thread). */
-    fun showStatus(text: String) = setStatus(text)
+    override fun showStatus(text: String) = setStatus(text)
 
     private fun originOfRaw(url: String?): String? =
         try { URI(url ?: return null).let { "${it.scheme}://${it.host}:${it.port}" } } catch (e: java.net.URISyntaxException) { null }
 
     private fun setStatus(text: String) {
         ApplicationManager.getApplication().invokeLater({ if (!disposed) status.text = text }, ModalityState.any())
+    }
+
+    private companion object {
+        const val BROWSER_CARD = "browser"
+        const val FAILURE_CARD = "failure"
     }
 
     override fun dispose() {

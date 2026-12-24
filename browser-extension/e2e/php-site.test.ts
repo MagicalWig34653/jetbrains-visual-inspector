@@ -291,3 +291,21 @@ test("after live CSS moves the layout, frames follow their elements and the hove
   });
   assert.deepEqual(back.frames, back.elements);
 });
+
+test("inherited values of an element name the ancestor and the rule they come from", { skip }, async () => {
+  await start();
+  // The core has no interface yet, so the test reaches it inside the built bundle.
+  await page.addScriptTag({
+    content: (buildInspector() as string).replace("window.startInspector =", "window.inheritedStyles = inheritedStyles;\n$&"),
+  });
+  const found = await page.evaluate(() =>
+    (window as any).inheritedStyles(document.querySelectorAll("span.name")[1]) as any[]);
+  const from = found.map((a) => [a.label, a.rules.map((r: any) => [r.selector.join(" "), r.href, r.set, r.lost])]);
+  assert.deepEqual(from.map(([label]) => label), ["ul.products", "body"]);
+  assert.deepEqual(from[0]![1], [
+    [".products", "/css/shop.css", ["list-style-position", "list-style-image", "list-style-type"], []],
+  ]);
+  const [selector, href, set, lost] = from[1]![1]![0];
+  assert.deepEqual([selector, href, lost], ["body", "/css/base.css", []]);
+  assert.ok(set.includes("font-family") && set.includes("color") && !set.includes("margin-top"), String(set));
+});

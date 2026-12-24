@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
+Last updated: 2026-12-24 (release 0.1.0); before that 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
@@ -25,17 +25,16 @@ only by the run in an IDE with pictures: `docs/research/honest-messages/`.
 Open: other rejected messages still show their wire code ("Error: …") in the status line. In a narrow tool
 window the existing toolbar cuts off the address field, at about 320 px it disappears.
 
-## Version 0.1.0 (2026-12-24)
+## Version 0.1.0 (2026-12-24, released)
 
-First release prepared: plugin version, `CHANGELOG.md`, README and the plugin description.
+<https://github.com/MagicalWig34653/jetbrains-visual-inspector/releases/tag/v0.1.0> with the plugin ZIP and
+`updatePlugins.xml`, built by `.github/workflows/release.yml` (run 51581821291: build, tests, Plugin
+Verifier). The IDE's repository address is
+`https://github.com/MagicalWig34653/jetbrains-visual-inspector/releases/latest/download/updatePlugins.xml`
+(ADR 0015; how to release: `docs/development.md`). Nothing is on the JetBrains Marketplace.
 
-The GitHub release `v0.1.0` is **not published**: `.claude/hooks/guard-bash.mjs` blocks `gh release create`
-and `CLAUDE.md` says "No Marketplace publishing or releases". Open owner decision: publish by hand, or
-change that rule. By hand, from an up-to-date `main`:
-
-```bash
-awk '/^## 0.1.0/{f=1;next} f' CHANGELOG.md | gh release create v0.1.0 --target "$(git rev-parse origin/main)" --title "Visual Inspector 0.1.0" --notes-file -
-```
+Install and update from that address were run in PhpStorm 2026.3.1: `docs/research/release/`. Not checked
+in a visible IDE, nor in WebStorm by hand. The ZIP is unsigned.
 
 ## Rule properties (2026-12-23, ADR 0014, branch `brain/css-rule-properties-9d9cfef7`)
 

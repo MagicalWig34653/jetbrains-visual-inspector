@@ -71,7 +71,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val trustedOrigins = project.service<TrustedOriginsService>()
     /** Normalized origin of the main frame after the last load (null: none or not allowed). */
     @Volatile private var currentOrigin: String? = null
-    /** Why the last main frame load failed, until the next navigation starts. */
+    /** Why the last main frame load failed, until the user loads again or a page answers. */
     @Volatile private var loadFailure: String? = null
     /** True once the inspector script is in the loaded page. */
     @Volatile private var pageReady = false
@@ -155,7 +155,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             JBCefJSQuery.Response(reply)
         }
 
-        // The browser's own error page would be vetoed by the navigation policy and leave a blank view.
+        // The failure pane takes the place of the IDE's error page.
         browser.setErrorPage { _, _, _ -> null }
 
         val client = browser.jbCefClient
@@ -164,11 +164,8 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 b: CefBrowser?, frame: CefFrame?, request: CefRequest?, userGesture: Boolean, isRedirect: Boolean,
             ): Boolean {
                 val allowed = PreviewUrlPolicy.isAllowedNavigation(request?.url)
-                if (allowed && frame?.isMain == true) {
-                    loadFailure = null
-                    pageReady = false
-                    SwingUtilities.invokeLater { if (!disposed) showCard(BROWSER_CARD) }
-                }
+                // The failure stays: the browser also navigates to show its own error page for the same address.
+                if (allowed && frame?.isMain == true) pageReady = false
                 return !allowed // true cancels
             }
         }, browser.cefBrowser)
@@ -192,7 +189,13 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             }
 
             override fun onLoadEnd(b: CefBrowser?, frame: CefFrame?, httpStatusCode: Int) {
-                if (frame?.isMain != true || loadFailure != null) return
+                if (frame?.isMain != true) return
+                // Only a page that answered ends a failure; the browser's own error page has no HTTP status.
+                if (loadFailure != null) {
+                    if (httpStatusCode < 100) return
+                    loadFailure = null
+                    SwingUtilities.invokeLater { if (!disposed) showCard(BROWSER_CARD) }
+                }
                 pagePaths = emptySet()
                 SwingUtilities.invokeLater { if (!disposed) styleList.clear() }
                 val origin = TrustedOrigins.originOf(frame.url)
@@ -257,6 +260,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             Messages.showErrorDialog(project, "Only http://localhost and http://127.0.0.1 URLs can be previewed.", "Visual Inspector")
             return
         }
+        loadFailure = null
+        pageReady = false
+        showCard(BROWSER_CARD)
+        setStatus("Loading $url")
         browser.loadURL(url)
     }
 

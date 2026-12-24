@@ -127,6 +127,7 @@ private fun highlight(e: AnActionEvent, next: Boolean) {
     val msg = BridgeMessage.Highlight(rel, offset, index, null)
     host.lastHighlight = msg
     // A Vue component is addressed as a whole file; its offset 0 would only be noise.
-    val target = if (file.extension?.lowercase() == "vue") rel else "$rel:$offset"
+    val line = editor.document.getLineNumber(offset) + 1 // the offset itself would read like a line number
+    val target = if (file.extension?.lowercase() == "vue") rel else "$rel, line $line"
     panel.highlight(msg, target + (index?.let { " (instance ${it + 1})" } ?: ""))
 }

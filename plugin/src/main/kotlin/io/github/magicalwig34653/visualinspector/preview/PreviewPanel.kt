@@ -24,8 +24,13 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBTextField
-import com.intellij.ui.components.JBPanelWithEmptyText
-import com.intellij.ui.SimpleTextAttributes
+import com.intellij.util.ui.JBFont
+import com.intellij.util.ui.JBUI
+import java.awt.GridBagConstraints
+import java.awt.GridBagLayout
+import javax.swing.JTextPane
+import javax.swing.text.SimpleAttributeSet
+import javax.swing.text.StyleConstants
 import java.awt.CardLayout
 import org.cef.handler.CefLoadHandler
 import com.intellij.ui.jcef.JBCefBrowser
@@ -79,8 +84,16 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     @Volatile private var loadFailure: String? = null
     /** True once the inspector script is in the loaded page. */
     @Volatile private var pageReady = false
-    /** Takes the preview's place when the page did not load. */
-    private val failurePane = JBPanelWithEmptyText()
+    /** Takes the preview's place when the page did not load; a text pane, so that the lines wrap when narrow. */
+    private val failureText = JTextPane().apply {
+        isEditable = false
+        isOpaque = false
+        font = JBFont.label()
+        border = JBUI.Borders.empty(16)
+    }
+    private val failurePane = JPanel(GridBagLayout()).apply {
+        add(failureText, GridBagConstraints().apply { weightx = 1.0; fill = GridBagConstraints.HORIZONTAL })
+    }
     private val pageCards = JPanel(CardLayout())
     /** Files that have elements in the loaded page, from their `data-vi-src` attributes (not from the URL). */
     @Volatile private var pagePaths: Set<String> = emptySet()
@@ -285,6 +298,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         }
         loadFailure = null
         pageReady = false
+        host.clearWarning() // it is about the page before this one
         showCard(BROWSER_CARD)
         setStatus("Loading the page…")
         loader.go(url)
@@ -293,13 +307,13 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private fun showCard(card: String) = (pageCards.layout as CardLayout).show(pageCards, card)
 
     private fun showFailure(failure: String) {
-        failurePane.emptyText.clear()
-        failurePane.emptyText.appendText("The page did not load", SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
-        // One sentence per line: the empty text does not wrap.
-        // The empty state's grey is below 4.5:1 on a dark theme, and this text carries the only instruction.
-        failure.split(Regex("(?<=[.]) ")).forEach {
-            failurePane.emptyText.appendLine(it, SimpleTextAttributes.REGULAR_ATTRIBUTES, null)
-        }
+        val title = "The page did not load"
+        // One sentence per line, in the normal text colour: this is the only instruction on screen.
+        failureText.text = title + "\n\n" + failure.replace(Regex("(?<=[.]) "), "\n")
+        val centered = SimpleAttributeSet().also { StyleConstants.setAlignment(it, StyleConstants.ALIGN_CENTER) }
+        failureText.styledDocument.setParagraphAttributes(0, failureText.document.length, centered, false)
+        val bold = SimpleAttributeSet().also { StyleConstants.setBold(it, true) }
+        failureText.styledDocument.setCharacterAttributes(0, title.length, bold, false)
         showCard(FAILURE_CARD)
     }
 

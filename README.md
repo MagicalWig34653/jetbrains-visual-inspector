@@ -38,9 +38,12 @@ Needs WebStorm or PhpStorm 2026.2 or newer.
    https://github.com/MagicalWig34653/jetbrains-visual-inspector/releases/latest/download/updatePlugins.xml
    ```
 
-2. In Settings > Plugins > Marketplace, search for "Visual Inspector", install it and restart the IDE.
+2. In Settings > Plugins, search for "Visual Inspector". It is listed below the Marketplace results, under
+   the repository address. Click "Install", accept the notice about third-party plugins if the IDE shows
+   one, and restart.
 
-Updates then show up in Settings > Plugins like any other plugin update. Without the repository, download
+Updates then show up in Settings > Plugins like any other plugin update. If the plugin was installed
+from disk before, the IDE may first ask where to get its updates from; choose the address above. Without the repository, download
 the ZIP from the [latest release](https://github.com/MagicalWig34653/jetbrains-visual-inspector/releases/latest)
 and use gear icon > "Install Plugin from Disk…".
 

@@ -11,6 +11,9 @@ data class Boundary(val kind: Kind, val px: Int) {
 /** One `@media` rule of a stylesheet text. */
 data class MediaRule(val offset: Int, val query: String)
 
+/** Whether a query holds at a window width: [IF_OTHER] means the width fits but the query asks for more. */
+enum class Applies { NO, IF_OTHER, YES }
+
 object MediaQueries {
     private const val MAX_PX = 10_000
     private val SKIPPED = Regex("""/\*.*?(\*/|\z)|"(\\.|[^"\\\n])*"?|'(\\.|[^'\\\n])*'?""", RegexOption.DOT_MATCHES_ALL)
@@ -56,4 +59,23 @@ object MediaQueries {
             }
             found.sortedBy { it.first }.map { it.second }
         }.distinct()
+
+    private val ALTERNATIVES = Regex(""",|\s+or\s+""")
+    private val WIDTH_CONDITION = Regex(
+        """\(\s*(min|max)-width\s*:\s*$LENGTH\s*\)|""" +
+            """\(\s*($LENGTH\s*(<=|>=|<|>)\s*)?width\s*((<=|>=|<|>)\s*$LENGTH\s*)?\)""",
+    )
+    private val NOTHING_MORE = Regex("""\b(only|screen|all|and)\b|\s+""")
+
+    fun applies(query: String, width: Int): Applies = query.lowercase().split(ALTERNATIVES).maxOfOrNull { part ->
+        val bounds = boundaries(part)
+        val fits = bounds.isNotEmpty() && bounds.all {
+            if (it.kind == Boundary.Kind.MAX) width <= it.px else width >= it.px
+        }
+        when {
+            !fits || Regex("""\bnot\b""").containsMatchIn(part) -> Applies.NO
+            NOTHING_MORE.replace(WIDTH_CONDITION.replace(part, ""), "").isEmpty() -> Applies.YES
+            else -> Applies.IF_OTHER
+        }
+    } ?: Applies.NO
 }

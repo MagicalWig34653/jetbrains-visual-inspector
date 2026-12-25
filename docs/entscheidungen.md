@@ -42,3 +42,4 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 - 2026-12-25: „applies“ prüft die ganze Abfrage; passt nur die Breite und es gibt weitere Bedingungen, steht „width fits“. Grund: Abnahme.
 - 2026-12-25: Beim Neuladen derselben Seite bleiben die Balken stehen, bei anderer Seite oder Ladefehler verschwinden sie. Grund: Abnahme, die Vorschau sprang.
 - 2026-12-25: Den Kommentar mit den eingebundenen Dateien bekommen nur Ausgaben, die mit `<` beginnen (eigener Ausgabepuffer statt Shutdown-Funktion). Grund: JSON ohne `Content-Type` wurde sonst ungültig.
+- 2026-12-25: Komprimierte PHP-Seiten (Karte 7388E312): Der Puffer des Skripts entpackt gzip/deflate, hängt den Kommentar an und packt stückweise wieder ein; der Sonderweg im Shutdown entfällt. Grund: ein Weg für alle Fälle (selbst geschlossen, Puffer darüber, eigener Callback) statt nur dokumentierter Grenze. Brotli bleibt außen vor.

@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-25 (related files bar); before that 2026-12-24 (release 0.1.0); before that 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
+Last updated: 2026-12-25 (one way to open a built-in server page); before that 2026-12-25 (related files bar); before that 2026-12-24 (release 0.1.0); before that 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
@@ -15,6 +15,13 @@ The address field has its own row and follows the page (links, redirects, histor
 being typed. Completing `localhost:8000/…` with `http://` was already in main (`PreviewUrlPolicy.completed`).
 Parts: `preview/PreviewAddress.kt` (`AddressFollower`), `preview/PreviewToolbar.kt`. Pictures and limits:
 `docs/research/address-bar/`.
+
+## One way to open a built-in server page (2026-12-25, card 24EAB654)
+
+`PreviewPanel.openFromBuiltInServer` serves both "Open in Inspector" (a file) and the "Built-in server" button
+(project root); the second copy, the local copy of `TrustedOrigins.originOf` and an unused variable are gone.
+No behaviour change intended. Tests: the existing origin and server tests in CI; run in a test IDE with pictures:
+`docs/research/built-in-server/`.
 
 ## Related files bar (2026-12-25, card 7099F757, PR 19)
 

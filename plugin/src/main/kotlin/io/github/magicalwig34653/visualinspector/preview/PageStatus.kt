@@ -1,7 +1,8 @@
 package io.github.magicalwig34653.visualinspector.preview
 
-import com.google.gson.JsonParser
 import io.github.magicalwig34653.visualinspector.action.HighlightMessages
+import io.github.magicalwig34653.visualinspector.bridge.ErrorCode
+import io.github.magicalwig34653.visualinspector.bridge.PageOutcome
 import io.github.magicalwig34653.visualinspector.server.InspectorBundle
 import java.net.URI
 import java.net.URISyntaxException
@@ -21,13 +22,23 @@ object PageStatus {
         "Keyboard in the preview: Alt+arrow keys choose an element, Enter opens it."
     const val STILL_LOADING = "The page is still loading. Try again in a moment."
 
-    /** Status after a `navigate` for [path], judged by the handler's [reply]. */
-    fun opened(path: String, reply: String, label: String? = null): String =
-        if (JsonParser.parseString(reply).asJsonObject.get("type").asString == "ack") {
-            "Opened $path" + (label?.let { " ($it)" } ?: "")
-        } else {
-            "Could not open $path: the file is not in this project. Reload the page and try again."
+    /** Status after a message from the page or an open from the IDE: plain words, never a code. */
+    fun of(outcome: PageOutcome): String = when (outcome) {
+        is PageOutcome.Opened -> "Opened ${outcome.path}" + (outcome.label?.let { " ($it)" } ?: "")
+        is PageOutcome.NotOpened -> "Could not open ${outcome.path}: " +
+            if (outcome.reason == ErrorCode.DENIED) "it leads outside this project."
+            else "the file is not in this project. Reload the page and try again."
+        PageOutcome.Ready -> "Ready. Click an element on the page to open its code."
+        is PageOutcome.NoSource -> "Nothing to open: ${outcome.element} is not written in your files."
+        is PageOutcome.Refused -> "Nothing opened: " + when (outcome.reason) {
+            ErrorCode.DENIED -> "this page is not trusted. Use \"Trust this origin\" to allow it."
+            ErrorCode.BAD_PATH -> "the page points to a file this project cannot open."
+            ErrorCode.BAD_VERSION, ErrorCode.UNKNOWN_TYPE, ErrorCode.UNKNOWN_FIELD ->
+                "the page and the plugin do not match. Reload the page."
+            ErrorCode.BAD_JSON, ErrorCode.TOO_LARGE, ErrorCode.BAD_FIELD, ErrorCode.NOT_FOUND ->
+                "the click could not be read. Reload the page and try again."
         }
+    }
 
     /** Status after the page answered how many places it framed for [label]. */
     fun highlighted(label: String, count: Int): String = when (count) {

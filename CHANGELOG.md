@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The status line under the preview says in plain words what a click did, without internal codes, and wraps in a narrow tool window.
 - A bar above the preview lists the files of the page (the page, PHP includes, stylesheets, your scripts); a click opens the file.
 - The PHP support ends pages that have markup with one HTML comment naming the included files.
 - Window widths above the preview (Phone, Tablet, Desktop, full) and one bar per `@media` width boundary of the

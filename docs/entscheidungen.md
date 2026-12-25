@@ -43,3 +43,4 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 - 2026-12-25: Beim Neuladen derselben Seite bleiben die Balken stehen, bei anderer Seite oder Ladefehler verschwinden sie. Grund: Abnahme, die Vorschau sprang.
 - 2026-12-25: Den Kommentar mit den eingebundenen Dateien bekommen nur Ausgaben, die mit `<` beginnen (eigener Ausgabepuffer statt Shutdown-Funktion). Grund: JSON ohne `Content-Type` wurde sonst ungültig.
 - 2026-12-25: Statuszeile (Karte 8CA78F4E): Jedes Ergebnis einer Seitenmeldung hat einen eigenen Satz (`PageOutcome`, `PageStatus.of`), ohne Codes oder Klassennamen des Plugins; das angeklickte Element heißt weiter wie auf der Seite (`h1`, `p.note`). Die Zeile bricht um, statt abgeschnitten zu werden. Grund: „Error: not_found (Navigate)“ versteht niemand.
+- 2026-12-25: CI lädt `release-files` nur noch bei rotem Lauf hoch, 3 Tage. Grund: GitHub-Actions-Speicher voll (Brain 9.12.); kein Job lädt die Dateien herunter.

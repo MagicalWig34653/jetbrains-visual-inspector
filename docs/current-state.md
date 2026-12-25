@@ -9,6 +9,14 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
+## Fensterbreiten und Media-Query-Leiste (2026-12-25, PR #21)
+
+Vorschau mit Vorgaben (Phone 390, Tablet 768, Desktop 1280, Full width) und je `@media`-Breitengrenze einem
+Balken; Klick stellt die Breite ein, der Link daneben öffnet die Regel. Code: `plugin/.../media/`,
+`browser-extension/src/inspector/media.ts`. Belege und Grenzen: `docs/research/media-bar/`.
+Lokal geprüft: `npm test -w browser-extension` 283 und `test:e2e` 30 bestanden, Lauf in PhpStorm 2026.3.2.
+Die Kotlin-Tests laufen nur in der CI des PR. Nicht geprüft: WebStorm, sichtbare IDE, PHP-Seite in der IDE.
+
 ## HIG fixes (2026-12-24, card C7D4806B, PR 18)
 
 Narrow toolbar, scroll to and following and removing of highlights, keyboard choice of elements, start text,

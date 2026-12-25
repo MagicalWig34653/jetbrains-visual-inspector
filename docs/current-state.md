@@ -9,6 +9,11 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
+## Status line in plain words (2026-12-25, card 8CA78F4E, PR 28)
+
+`PageMessageHandler` returns the reply and what happened (`PageOutcome`); `PageStatus.of` words it, one test per
+outcome in `PageStatusTest`. The line wraps in a narrow tool window.
+
 ## Related files bar (2026-12-25, card 7099F757, PR 19)
 
 A bar above the preview lists the page, its PHP includes, stylesheets (also `@import`) and own scripts; a click
@@ -66,7 +71,6 @@ Tests: `PageStatusTest`, `HighlightStatusTest`, `PageLoaderTest`, `inspector.tes
 Red in CI runs 51523164957, 51535626270 and 51539119623, green afterwards. The panel's JCEF wiring is covered
 only by the run in an IDE with pictures: `docs/research/honest-messages/`.
 
-Open: other rejected messages still show their wire code ("Error: …") in the status line.
 
 ## Version 0.1.0 (2026-12-24, released)
 

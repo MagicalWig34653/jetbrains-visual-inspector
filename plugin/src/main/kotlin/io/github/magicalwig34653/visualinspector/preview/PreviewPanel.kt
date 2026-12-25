@@ -33,7 +33,7 @@ import com.intellij.ui.SimpleTextAttributes
 import javax.swing.event.DocumentEvent
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.io.FileUtil
-import com.intellij.ui.components.JBLabel
+import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
@@ -55,7 +55,6 @@ import io.github.magicalwig34653.visualinspector.bridge.BridgeMessageValidator
 import io.github.magicalwig34653.visualinspector.bridge.PageMessageHandler
 import io.github.magicalwig34653.visualinspector.server.InspectorBundle
 import io.github.magicalwig34653.visualinspector.server.PreviewGate
-import io.github.magicalwig34653.visualinspector.bridge.ValidationResult
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
 import org.cef.handler.CefLifeSpanHandlerAdapter
@@ -91,7 +90,15 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val loader = PageLoader(browser::loadURL) { browser.cefBrowser.loadURL(it) }
     private val media = MediaSupport(project, this, browser, ::isMainFrameTrusted, ::textOf) { openStyle(it.path, it.offset) }
     private val styleList = StyleListPanel(this, ::documentOf) { entry -> openStyle(entry.path!!, entry.offset) }
-    private val status = JBLabel("Waiting for a preview page")
+    /** A text area, so that a sentence wraps in a narrow tool window instead of being cut off. */
+    private val status = JBTextArea("Waiting for a preview page").apply {
+        isEditable = false
+        isOpaque = false
+        lineWrap = true
+        wrapStyleWord = true
+        font = JBFont.label()
+        border = JBUI.Borders.empty(4, 8)
+    }
     private val trustButton = JButton("Trust this origin").apply { isVisible = false; addActionListener { onTrustButton() } }
     private val trustedOrigins = project.service<TrustedOriginsService>()
     /** Normalized origin of the main frame after the last load (null: none or not allowed). */
@@ -129,7 +136,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val messageHandler: PageMessageHandler = PageMessageHandler(
         { project.guessProjectDir()?.toNioPath() },
         IdeEditorOpener(project),
-        IdeUnmappableNotifier(project) { path, offset -> messageHandler.navigate(path, offset, null) },
+        IdeUnmappableNotifier(project, ::openStyle),
         { isMainFrameTrusted() },
     )
     /** Origin of the last token-bearing URL; later same-origin pages carry the token cookie instead. */
@@ -194,29 +201,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         }
 
         query.addHandler { raw ->
-            val reply = messageHandler.handle(raw)
-            if (!isMainFrameTrusted()) {
-                setStatus("Blocked a message from an origin that is not trusted")
-                return@addHandler JBCefJSQuery.Response(reply)
-            }
-            BridgeMessageValidator.validate(raw).let { r ->
-                if (r is ValidationResult.Valid) {
-                    val m = r.message
-                    if (m is BridgeMessage.Navigate) host.lastNavigate = m
-                    val code = Regex("\"type\":\"error\".*?\"code\":\"([a-z_]+)\"|\"code\":\"([a-z_]+)\".*?\"type\":\"error\"")
-                        .find(reply)?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }
-                    setStatus(
-                        when {
-                            m is BridgeMessage.Navigate -> PageStatus.opened(m.path, reply, m.label)
-                            code != null -> "Error: ${code} (${m::class.simpleName})"
-                            m is BridgeMessage.Hello -> "Inspector ready"
-                            m is BridgeMessage.Unmappable -> "Unmappable: <${m.tag}> has no source location"
-                            else -> "Received ${m::class.simpleName}"
-                        },
-                    )
-                } else if (r is ValidationResult.Rejected) setStatus("Dropped a message (${r.code.wire})")
-            }
-            JBCefJSQuery.Response(reply)
+            val handled = messageHandler.handle(raw)
+            (handled.message as? BridgeMessage.Navigate)?.let { host.lastNavigate = it }
+            setStatus(PageStatus.of(handled.outcome))
+            JBCefJSQuery.Response(handled.reply)
         }
 
         // The failure pane takes the place of the IDE's error page.
@@ -475,8 +463,9 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         return runReadActionBlocking { FileDocumentManager.getInstance().getDocument(virtual) }
     }
 
+    /** Opens a file at an offset for a click in the IDE (style rule, media rule, nearest ancestor). */
     private fun openStyle(path: String, offset: Int) {
-        setStatus(PageStatus.opened(path, messageHandler.navigate(path, offset, null)))
+        setStatus(PageStatus.of(messageHandler.navigate(path, offset, null).outcome))
     }
 
     private fun showRelated() {

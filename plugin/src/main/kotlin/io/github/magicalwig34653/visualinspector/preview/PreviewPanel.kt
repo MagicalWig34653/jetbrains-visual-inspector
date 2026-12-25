@@ -9,6 +9,10 @@ import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.fileEditor.FileEditorManager
+import io.github.magicalwig34653.visualinspector.related.RelatedFiles
+import io.github.magicalwig34653.visualinspector.related.RelatedFilesBar
+import io.github.magicalwig34653.visualinspector.related.RelatedReport
 import com.intellij.openapi.editor.Document
 import io.github.magicalwig34653.visualinspector.bridge.PathResolution
 import io.github.magicalwig34653.visualinspector.bridge.ProjectPathResolver
@@ -78,6 +82,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val pathsQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val stylesQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val highlightedQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    private val relatedQuery: JBCefJSQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    private val relatedBar = RelatedFilesBar(::openRelated)
+    /** Last file report of the loaded page. */
+    @Volatile private var relatedReport: RelatedReport? = null
     /** What the running highlight is called in its result. */
     @Volatile private var highlightLabel: String? = null
     private val loader = PageLoader(browser::loadURL) { browser.cefBrowser.loadURL(it) }
@@ -139,6 +147,15 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         Disposer.register(this, pathsQuery)
         Disposer.register(this, stylesQuery)
         Disposer.register(this, highlightedQuery)
+        Disposer.register(this, relatedQuery)
+
+        relatedQuery.addHandler { raw ->
+            if (isMainFrameTrusted()) {
+                relatedReport = RelatedReport.parse(raw)
+                showRelated()
+            }
+            JBCefJSQuery.Response("ok")
+        }
 
         highlightedQuery.addHandler { raw ->
             // The count is page data: only a plain number is used.
@@ -161,7 +178,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
         pathsQuery.addHandler { raw ->
             // Same origin check as the bridge: the query cannot tell which frame called it.
-            if (isMainFrameTrusted()) pagePaths = PagePaths.parse(raw)
+            if (isMainFrameTrusted()) {
+                pagePaths = PagePaths.parse(raw)
+                showRelated()
+            }
             JBCefJSQuery.Response("ok")
         }
 
@@ -229,6 +249,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 loadFailure = failure
                 media.clear()
                 pagePaths = emptySet()
+                clearRelated()
                 loadedRelativePath = null
                 currentOrigin = null
                 updateTrustUi()
@@ -248,6 +269,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                     SwingUtilities.invokeLater { if (!disposed) showCard(BROWSER_CARD) }
                 }
                 pagePaths = emptySet()
+                clearRelated()
                 SwingUtilities.invokeLater { if (!disposed) styleList.clear() }
                 val origin = TrustedOrigins.originOf(frame.url)
                 currentOrigin = origin
@@ -272,10 +294,12 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 val pathsSend = pathsQuery.inject("p", "function(r){}", "function(c,m){}")
                 val stylesSend = stylesQuery.inject("s", "function(r){}", "function(c,m){}")
                 val highlightedSend = highlightedQuery.inject("n", "function(r){}", "function(c,m){}")
+                val relatedSend = relatedQuery.inject("f", "function(r){}", "function(c,m){}")
                 b?.executeJavaScript(
                     "window.__viSend=function(msg){$send};window.__viSend.mode=function(on){$modeSend};" +
                         "window.__viSend.paths=function(p){$pathsSend};window.__viSend.styles=function(s){$stylesSend};" +
                         "window.__viSend.highlighted=function(n){$highlightedSend};" +
+                        "window.__viSend.related=function(f){$relatedSend};" +
                         InspectorBundle.bootstrap(bundle, projectRoots()),
                     frame.url, 0,
                 )
@@ -302,7 +326,11 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             address,
             JPanel(FlowLayout(FlowLayout.RIGHT, 2, 0)).apply { add(inspectToggle); add(go); add(builtIn) },
         )
-        component.add(bar, BorderLayout.NORTH)
+        val north = JPanel(BorderLayout()).apply {
+            add(bar, BorderLayout.NORTH)
+            add(relatedBar, BorderLayout.CENTER)
+        }
+        component.add(north, BorderLayout.NORTH)
         val split = OnePixelSplitter(true, 0.65f).apply {
             firstComponent = pageCards.apply {
                 add(media.component, BROWSER_CARD)
@@ -449,6 +477,33 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
     private fun openStyle(path: String, offset: Int) {
         setStatus(PageStatus.opened(path, messageHandler.navigate(path, offset, null)))
+    }
+
+    private fun showRelated() {
+        val report = relatedReport ?: return
+        val markup = pagePaths
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val base = project.guessProjectDir()?.toNioPath() ?: return@executeOnPooledThread
+            val files = RelatedFiles(base, project.name).resolve(report, markup)
+            ApplicationManager.getApplication().invokeLater({
+                // Not for a page that has been left meanwhile.
+                if (!disposed && relatedReport === report) relatedBar.show(files)
+            }, ModalityState.any())
+        }
+    }
+
+    private fun clearRelated() {
+        relatedReport = null
+        SwingUtilities.invokeLater { if (!disposed) relatedBar.show(emptyList()) }
+    }
+
+    /** Opens a file of the bar; a file that is already open keeps its caret. */
+    private fun openRelated(path: String) {
+        val base = project.guessProjectDir()?.toNioPath() ?: return
+        val file = (ProjectPathResolver.resolve(path, base) as? PathResolution.Resolved)?.file
+        val virtual = file?.let { LocalFileSystem.getInstance().refreshAndFindFileByNioFile(it) }
+        val opened = virtual != null && FileEditorManager.getInstance(project).openFile(virtual, true).isNotEmpty()
+        setStatus(if (opened) "Opened $path" else "Could not open $path. Reload the page to update the file list.")
     }
 
     private fun setInspectMode(on: Boolean) {

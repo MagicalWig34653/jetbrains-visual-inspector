@@ -19,6 +19,8 @@ plugin's display name is **Visual Inspector**.
 - **CSS rules and properties:** after a click, the rules of the element with their lines, the
   properties of the chosen rule with computed values and overridden ones struck through. Changes in
   `.css` files show while you type.
+- **Related files:** a bar above the preview lists the page, its PHP includes, stylesheets and your own
+  scripts; a click opens the file.
 - **Sources:** static HTML files, local PHP pages ([docs/php.md](docs/php.md)) and Vue 3 on the Vite
   dev server, at component level ([docs/vue.md](docs/vue.md)).
 

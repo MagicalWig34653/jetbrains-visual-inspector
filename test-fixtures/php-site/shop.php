@@ -34,5 +34,6 @@ $note = 'closing tag ?> inside a string';
 <div <?php if ($level > 1): ?>class="box wide"<?php endif; ?>>Conditional attributes</div>
 <input class="qty" value="<?= $level ?>"/>
 <?php echo '<em class="echoed">built in PHP</em>'; ?>
+<script src="js/shop.js" defer></script>
 </body>
 </html>

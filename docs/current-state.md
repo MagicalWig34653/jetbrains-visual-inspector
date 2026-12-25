@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-24 (release 0.1.0); before that 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
+Last updated: 2026-12-25 (related files bar); before that 2026-12-24 (release 0.1.0); before that 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
@@ -8,6 +8,18 @@ Phase: 0 and 1 finished. Phase 2 (MVP for static HTML) is functionally done and 
 tests; only the exit criterion's remaining manual/real-engine checks and PhpStorm are open (see
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
+
+## Related files bar (2026-12-25, card 7099F757, PR 19)
+
+A bar above the preview lists the page, its PHP includes, stylesheets (also `@import`) and own scripts; a click
+opens the file and keeps the caret of an open one. Only files inside the project, without `vendor/` and
+`node_modules/`. Parts: `inspector/related.ts`, `related/RelatedFiles.kt`, `related/RelatedFilesBar.kt`, and one
+`vi-includes` comment from the PHP support (`docs/php.md`).
+
+Tests: `related.test.ts`, `php-site.test.ts`, `RelatedFilesTest`, `php-support/tests/check.sh`; CI green on PR 19.
+Run with real clicks in IntelliJ IDEA 2026.2.3 (stand-in, under Xvfb on GitHub, temporary driver never merged):
+`shop.php` listed `shop.php`, `menu.php`, `shop.css`, `base.css`, `shop.js`, and each click opened its file. Not
+checked by hand in WebStorm or PhpStorm, nor with VoiceOver.
 
 ## Fensterbreiten und Media-Query-Leiste (2026-12-25, PR #21)
 

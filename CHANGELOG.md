@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A bar above the preview lists the files of the page (the page, PHP includes, stylesheets, your scripts); a click opens the file.
+- The PHP support ends pages that have markup with one HTML comment naming the included files.
 - Window widths above the preview (Phone, Tablet, Desktop, full) and one bar per `@media` width boundary of the
   page: a click sets the width, the link beside a bar opens the rule. A bar says "applies" only when the whole
   query does, stylesheets the page may not read are named, and the bars stay while the page reloads.

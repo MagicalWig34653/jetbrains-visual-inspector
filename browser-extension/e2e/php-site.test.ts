@@ -19,6 +19,7 @@ import { buildInspector } from "../scripts/build-inspector.mjs";
 const repo = realpathSync(fileURLToPath(new URL("../..", import.meta.url)));
 const fixture = `${repo}/test-fixtures/php-site`;
 const goldenFile = `${repo}/test-fixtures/protocol/styles-messages.json`;
+const relatedGolden = `${repo}/test-fixtures/protocol/related-files.json`;
 const hasPhp = spawnSync("php", ["-r", "exit(PHP_VERSION_ID >= 80000 ? 0 : 1);"]).status === 0;
 const skip = !hasPhp && !process.env.CI ? "no php 8+ on PATH" : false;
 
@@ -225,6 +226,16 @@ test("a click reports the CSS rules of the element", { skip }, async () => {
   }
   if (process.env.UPDATE_GOLDEN) writeFileSync(goldenFile, JSON.stringify(seen, null, 2) + "\n");
   assert.deepEqual(seen, JSON.parse(readFileSync(goldenFile, "utf8")));
+});
+
+test("the page reports its includes, stylesheets and scripts", { skip }, async () => {
+  await start();
+  const report = await page.evaluate(() => (window as any).inspector.related());
+  if (process.env.UPDATE_GOLDEN) writeFileSync(relatedGolden, JSON.stringify(report, null, 2) + "\n");
+  assert.deepEqual(report, JSON.parse(readFileSync(relatedGolden, "utf8")));
+  assert.ok(report.includes.includes("test-fixtures/php-site/partials/menu.php"));
+  assert.deepEqual(report.styles, ["/css/shop.css", "/css/base.css"]);
+  assert.deepEqual(report.scripts, ["/js/shop.js"]);
 });
 
 const color = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);

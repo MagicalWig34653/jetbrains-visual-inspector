@@ -3,10 +3,10 @@ package io.github.magicalwig34653.visualinspector.css
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import io.github.magicalwig34653.visualinspector.bridge.AddressResolver
 import io.github.magicalwig34653.visualinspector.bridge.BridgeMessageValidator
 import io.github.magicalwig34653.visualinspector.bridge.PathResolution
 import io.github.magicalwig34653.visualinspector.bridge.ProjectPathResolver
-import java.net.URI
 import java.nio.file.Path
 
 data class SourceRef(val path: String, val offset: Int)
@@ -170,35 +170,10 @@ class StyleResolver(private val base: Path, private val projectName: String, pri
     private fun textOf(path: String): String? =
         (ProjectPathResolver.resolve(path, base) as? PathResolution.Resolved)?.let { read(it.file) }
 
-    /**
-     * The project file behind a stylesheet address. With the web root reported by the server it is exact;
-     * otherwise the root is one of the folders above the page's files, and only a single hit counts.
-     */
-    private fun stylesheet(report: StylesReport, href: String): String? {
-        val address = try {
-            URI(href).path?.removePrefix("/")
-        } catch (e: java.net.URISyntaxException) {
-            null
-        } ?: return null
-        if (!address.endsWith(".css", ignoreCase = true)) return null
-        fun exists(path: String) = ProjectPathResolver.resolve(path, base) is PathResolution.Resolved
-        report.docroot?.let { root ->
-            val path = if (root == ".") address else "$root/$address"
-            if (exists(path)) return path
-        }
-        val roots = linkedSetOf("")
-        for (source in report.sources) {
-            var dir = source.substringBeforeLast('/', "")
-            while (dir.isNotEmpty()) {
-                roots += dir
-                dir = dir.substringBeforeLast('/', "")
-            }
-        }
-        val candidates = roots.map { if (it.isEmpty()) address else "$it/$address" }.toMutableList()
-        // The IDE's own web server puts the project name in front of the path.
-        if (address.startsWith("$projectName/")) candidates += address.removePrefix("$projectName/")
-        return candidates.filter(::exists).distinct().singleOrNull()
-    }
+    /** The project file behind a stylesheet address. */
+    private fun stylesheet(report: StylesReport, href: String): String? =
+        AddressResolver(base, projectName, report.docroot, report.sources).file(href)
+            ?.takeIf { it.endsWith(".css", ignoreCase = true) }
 
     /** Offset of the `style` attribute inside the start tag at [tag]. */
     private fun styleAttribute(text: String, tag: Int): Int? {

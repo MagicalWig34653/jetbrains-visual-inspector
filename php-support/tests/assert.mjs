@@ -14,6 +14,7 @@ const ok = (cond, msg) => { if (!cond) { failures++; console.log(`  FAIL ${msg}`
 const read = (f) => readFileSync(f, 'utf8');
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ATTR = /\sdata-vi-src="[^"]*"/g;
+const INCLUDES = /\n<!--vi-includes (\[.*?\])-->/;
 
 // [file, literal start tag in the source, occurrences in the page]
 const MAPPED = [
@@ -60,6 +61,9 @@ if (cmd === 'check') {
   const total = (html.match(ATTR) || []).length;
   ok(total === expectedTotal, `attribute total ${total}, expected ${expectedTotal} (no extras, none in comment/title text)`);
   ok(!/<title[^>]*>[^<]*data-vi-src/.test(html), 'attribute leaked into title text');
+  const included = JSON.parse(INCLUDES.exec(html)?.[1] ?? '[]');
+  for (const file of new Set(MAPPED.map(([f]) => f))) ok(included.includes(file), `include list misses ${file}`);
+  ok(!included.some((f) => f.startsWith('vendor/') || f.startsWith('..')), `include list leaks ${included}`);
   console.log(`  checked ${MAPPED.length} mapped tags, ${expectedTotal} attributes in page`);
 } else if (cmd === 'uncached') {
   const names = JSON.parse(read(process.argv[3])).cached;
@@ -72,7 +76,7 @@ if (cmd === 'check') {
 } else if (cmd === 'same') {
   ok(read(process.argv[3]) === read(process.argv[4]), 'pages differ');
 } else if (cmd === 'stripped') {
-  ok(read(process.argv[3]).replace(ATTR, '') === read(process.argv[4]), 'rewriting changed more than the attributes');
+  ok(read(process.argv[3]).replace(ATTR, '').replace(INCLUDES, '') === read(process.argv[4]), 'rewriting changed more than the attributes');
 } else {
   console.log('unknown command'); failures++;
 }

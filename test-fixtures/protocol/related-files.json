@@ -1,0 +1,15 @@
+{
+  "page": "/shop.php",
+  "docroot": "test-fixtures/php-site",
+  "includes": [
+    "test-fixtures/php-site/shop.php",
+    "test-fixtures/php-site/partials/menu.php"
+  ],
+  "styles": [
+    "/css/shop.css",
+    "/css/base.css"
+  ],
+  "scripts": [
+    "/js/shop.js"
+  ]
+}

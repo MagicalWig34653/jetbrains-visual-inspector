@@ -4,6 +4,8 @@
  */
 import { buildHello } from "../protocol.ts";
 import { buildSelection, findMapped, groupInstances, instancesOf, interpretIdeMessage, labelOf, resolve, SRC_ATTRIBUTE } from "./core.ts";
+import { relatedFiles } from "./related.ts";
+import type { RelatedReport } from "./related.ts";
 import { applyCss, matchable, reloadStyles, stylesReport } from "./styles.ts";
 import type { Location } from "./core.ts";
 import type { FrameworkAdapter } from "./adapter.ts";
@@ -27,6 +29,8 @@ export interface InspectorHandle {
   isInspectMode(): boolean;
   /** Project-relative files that own elements on the page, so the host can match editor files. */
   paths(): string[];
+  /** Includes, stylesheets and scripts of the page, for the related-files bar. */
+  related(): RelatedReport;
   /** Feeds a raw IDE message (validated here). */
   receive(raw: string): void;
   /** Frames every element the CSS selector applies to. */
@@ -369,5 +373,5 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   const hello = buildHello();
   if (hello) safeSend(hello);
 
-  return { setInspectMode, isInspectMode: () => inspect, paths, receive, highlightSelector, applyCss: applyLive, reloadStyles, dispose };
+  return { setInspectMode, isInspectMode: () => inspect, paths, related: () => relatedFiles(doc), receive, highlightSelector, applyCss: applyLive, reloadStyles, dispose };
 }

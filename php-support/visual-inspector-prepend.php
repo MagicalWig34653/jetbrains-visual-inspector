@@ -180,6 +180,10 @@ final class Stream
 {
     public $context;
     public static string $root = '';
+    /** Project-relative paths of the files rewritten for this request. */
+    public static array $included = [];
+    /** True once a tag got its location: only such a response is known to be a page. */
+    public static bool $markup = false;
     private const MAX_BYTES = 2_000_000;
     // PHP source value of STREAM_OPEN_FOR_INCLUDE; the constant is documented but not defined in userland.
     private const OPEN_FOR_INCLUDE = 0x80;
@@ -227,10 +231,13 @@ final class Stream
             return false;
         }
         if ($rel !== null) {
+            self::$included[$rel] = true;
             $src = stream_get_contents($this->handle, self::MAX_BYTES + 1);
             if ($src !== false && strlen($src) <= self::MAX_BYTES) {
                 try {
-                    $src = Rewriter::rewrite($src, $rel);
+                    $rewritten = Rewriter::rewrite($src, $rel);
+                    self::$markup = self::$markup || $rewritten !== $src;
+                    $src = $rewritten;
                 } catch (\Throwable) {
                     // keep the original source
                 }
@@ -330,4 +337,20 @@ final class Stream
     // Off for this request only: it neither reads nor writes the cache for files compiled from here on.
     ini_set('opcache.enable', '0');
     Stream::register();
+    // The related-files bar also lists includes without any markup (settings, functions): the page names them
+    // in one comment at its end. Pages with markup only (JSON and the like stay untouched), and not where a
+    // fixed length would cut the page off.
+    register_shutdown_function(static function (): void {
+        foreach (headers_list() as $header) {
+            if (preg_match('~^content-length:|^content-type:(?!\s*text/html)~i', $header) === 1) {
+                return;
+            }
+        }
+        if (Stream::$markup &&($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') {
+            $list = json_encode(array_keys(Stream::$included), \JSON_HEX_TAG | \JSON_UNESCAPED_SLASHES);
+            if ($list !== false) {
+                echo "\n<!--vi-includes $list-->";
+            }
+        }
+    });
 })();

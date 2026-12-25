@@ -2,6 +2,7 @@
  * CSS side of the inspector: which style rules apply to an element (and where the IDE can find them),
  * which elements a selector matches, and keeping linked stylesheets in step with the editor.
  */
+import { docroot } from "./related.ts";
 import { labelOf, locationOf } from "./core.ts";
 
 /** One rule that applies to the clicked element. */
@@ -311,20 +312,10 @@ function supports(condition: string | undefined): boolean {
   }
 }
 
-function docroot(): string | undefined {
-  const value = /(?:^|;\s*)vi_docroot=([^;]*)/.exec(document.cookie)?.[1];
-  if (!value) return undefined;
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return undefined;
-  }
-}
-
 export function stylesReport(el: Element, sources: string[]): StylesReport {
   const at = locationOf(el);
   const label = labelOf(el);
-  const root = docroot();
+  const root = docroot(document.cookie);
   const collected = collectRules(el);
   const present = new Set([...collected.rules, ...(collected.inlineState ? [collected.inlineState] : [])].flatMap((r) => r.set));
   return {
@@ -341,7 +332,7 @@ export function stylesReport(el: Element, sources: string[]): StylesReport {
 
 /** Linked stylesheets that show the project file `path`. */
 function linksTo(path: string): HTMLLinkElement[] {
-  const root = docroot();
+  const root = docroot(document.cookie);
   return [...document.querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet"]')].filter((link) => {
     const url = new URL(link.href, location.href);
     if (url.origin !== location.origin) return false;

@@ -37,9 +37,12 @@ window.__viReceive.selector=function(s){h.highlightSelector(s);};
 window.__viReceive.css=function(p,t){h.applyCss(p,t);};
 window.__viReceive.saved=function(p){if(!h.reloadStyles(p))location.reload();};
 h.setInspectMode(true);
-var sent='',due=0;
-function report(){due=0;try{var p=JSON.stringify(h.paths().slice(0,200));if(p!==sent){sent=p;window.__viSend.paths(p);}}catch(e){}}
-new MutationObserver(function(){if(!due)due=setTimeout(report,1000);}).observe(document.documentElement,{childList:true,subtree:true});
+var sent='',listed='',due=0;
+function report(){due=0;try{var p=JSON.stringify(h.paths().slice(0,200));if(p!==sent){sent=p;window.__viSend.paths(p);}}catch(e){}
+try{var f=JSON.stringify(h.related());if(f!==listed){listed=f;window.__viSend.related(f);}}catch(e){}}
+function later(){if(!due)due=setTimeout(report,1000);}
+new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('load',later,true);
 report();
 })();
 """

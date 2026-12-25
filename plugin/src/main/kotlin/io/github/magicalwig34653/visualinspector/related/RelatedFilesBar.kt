@@ -1,0 +1,68 @@
+package io.github.magicalwig34653.visualinspector.related
+
+import com.intellij.ui.components.ActionLink
+import com.intellij.ui.components.JBLabel
+import com.intellij.ui.components.JBScrollPane
+import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
+import com.intellij.util.ui.WrapLayout
+import java.awt.BorderLayout
+import java.awt.Dimension
+import java.awt.FlowLayout
+import java.awt.Rectangle
+import javax.swing.JPanel
+import javax.swing.ScrollPaneConstants
+import javax.swing.Scrollable
+
+/** One link per file behind the previewed page; hidden while there is none. */
+class RelatedFilesBar(private val open: (String) -> Unit) : JPanel(BorderLayout()) {
+    /** Wraps the links to the width of the bar; a long list scrolls instead of pushing the preview away. */
+    private val list = object : JPanel(WrapLayout(FlowLayout.LEFT, JBUI.scale(8), JBUI.scale(2))), Scrollable {
+        override fun getPreferredScrollableViewportSize(): Dimension =
+            preferredSize.let { Dimension(it.width, minOf(it.height, JBUI.scale(MAX_HEIGHT))) }
+        override fun getScrollableUnitIncrement(visible: Rectangle, orientation: Int, direction: Int) = JBUI.scale(16)
+        override fun getScrollableBlockIncrement(visible: Rectangle, orientation: Int, direction: Int) = visible.height
+        override fun getScrollableTracksViewportWidth() = true
+        override fun getScrollableTracksViewportHeight() = false
+    }
+
+    private var shown: List<String> = emptyList()
+
+    init {
+        val scroll = JBScrollPane(
+            list, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER,
+        )
+        scroll.border = JBUI.Borders.empty()
+        add(scroll, BorderLayout.CENTER)
+        isVisible = false
+    }
+
+    /** [files] are project-relative paths. A name that occurs twice is shown with its folder. */
+    fun show(files: List<String>) {
+        if (files == shown) return
+        shown = files
+        val names = files.groupingBy { it.substringAfterLast('/') }.eachCount()
+        list.removeAll()
+        if (files.isNotEmpty()) {
+            list.add(JBLabel("Files:").apply { foreground = UIUtil.getContextHelpForeground() })
+        }
+        for (file in files) {
+            val name = file.substringAfterLast('/')
+            val text = if (names.getValue(name) == 1 || '/' !in file) {
+                name
+            } else {
+                file.substringBeforeLast('/').substringAfterLast('/') + "/" + name
+            }
+            list.add(ActionLink(text) { open(file) }.apply { toolTipText = file })
+        }
+        isVisible = files.isNotEmpty()
+        revalidate()
+        repaint()
+    }
+
+    fun links(): List<ActionLink> = list.components.filterIsInstance<ActionLink>()
+
+    private companion object {
+        const val MAX_HEIGHT = 72
+    }
+}

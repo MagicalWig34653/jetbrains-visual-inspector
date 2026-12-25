@@ -5,6 +5,7 @@ import java.awt.Component
 import java.awt.Container
 import javax.swing.AbstractButton
 import javax.swing.JPanel
+import javax.swing.JToggleButton
 import kotlin.math.pow
 
 /** A platform test: the links of the bar need the IDE application. */
@@ -22,6 +23,13 @@ class MediaBarTest : BasePlatformTestCase() {
     fun testThePresetsSetTheirWidth() {
         for (name in listOf("Phone 390", "Tablet 768", "Desktop 1280", "Full width")) button(name).doClick()
         assertEquals(listOf<Int?>(390, 768, 1280, null), widths.toList())
+    }
+
+    fun testOnlyTheChosenPresetCarriesAMark() {
+        fun marked() = buttons().filter { it is JToggleButton && it.icon != null }.map { it.text }
+        assertEquals(listOf("Full width"), marked())
+        button("Phone 390").doClick()
+        assertEquals(listOf("Phone 390"), marked())
     }
 
     fun testAClickOnABarSetsTheWidthAndTheSecondWayOpensTheRule() {

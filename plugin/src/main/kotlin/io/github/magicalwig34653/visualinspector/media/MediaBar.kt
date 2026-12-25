@@ -1,5 +1,6 @@
 package io.github.magicalwig34653.visualinspector.media
 
+import com.intellij.icons.AllIcons
 import com.intellij.ui.JBColor
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
@@ -63,7 +64,12 @@ class MediaBar(private val setWidth: (Int?) -> Unit, private val open: (Place) -
         // Wraps in a narrow tool window, so no button is cut off.
         val top = JPanel(WrapLayout(FlowLayout.LEFT, 4, 2))
         for ((name, width) in PRESETS) {
-            val button = JToggleButton(name, width == null).apply { addActionListener { setWidth(width) } }
+            val button = JToggleButton(name).apply {
+                addActionListener { setWidth(width) }
+                // The IDE theme draws a pressed toggle like any button; the check mark shows the choice.
+                addItemListener { icon = if (isSelected) AllIcons.Actions.Checked else null }
+                isSelected = width == null
+            }
             presets[width] = button
             group.add(button)
             top.add(button)
@@ -149,7 +155,15 @@ class MediaBar(private val setWidth: (Int?) -> Unit, private val open: (Place) -
                 g2.font = if (applies) font.deriveFont(Font.BOLD) else font
                 val text = if (applies) "$label · applies" else label
                 val room = width - g2.fontMetrics.stringWidth(text) - JBUI.scale(4)
-                val textX = (x + JBUI.scale(8)).coerceAtMost(room).coerceAtLeast(0)
+                var textX = (x + JBUI.scale(8)).coerceAtMost(room).coerceAtLeast(0)
+                // The label never crosses the boundary edge: it goes to the other side of it.
+                val edgeAt = if (max) x + span - edge else x
+                val textWidth = g2.fontMetrics.stringWidth(text)
+                if (textX < edgeAt + edge && textX + textWidth > edgeAt) {
+                    val after = edgeAt + edge + JBUI.scale(6)
+                    val before = edgeAt - JBUI.scale(6) - textWidth
+                    if (after <= room) textX = after else if (before >= 0) textX = before
+                }
                 g2.drawString(text, textX, (height + g2.fontMetrics.ascent - g2.fontMetrics.descent) / 2)
             } finally {
                 g2.dispose()

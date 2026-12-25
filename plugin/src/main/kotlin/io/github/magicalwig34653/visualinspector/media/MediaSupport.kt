@@ -37,7 +37,7 @@ class MediaSupport(
 ) : Disposable {
     private val query = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val frame = WidthFrame(browser.component) { browser.cefBrowser.zoomLevel = it }
-    private val bar = MediaBar({ frame.target = it }, open)
+    private val bar = MediaBar({ frame.target = it; showWidth() }, open)
     private val refresh = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
     /** Last stylesheet report of the loaded page, and the files its bars came from. */
     @Volatile private var report: MediaReport? = null

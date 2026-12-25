@@ -9,6 +9,13 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
+## Address bar (2026-12-25, card B8360785, PR 29)
+
+The address field has its own row and follows the page (links, redirects, history); it never overwrites what is
+being typed. Completing `localhost:8000/…` with `http://` was already in main (`PreviewUrlPolicy.completed`).
+Parts: `preview/PreviewAddress.kt` (`AddressFollower`), `preview/PreviewToolbar.kt`. Pictures and limits:
+`docs/research/address-bar/`.
+
 ## Related files bar (2026-12-25, card 7099F757, PR 19)
 
 A bar above the preview lists the page, its PHP includes, stylesheets (also `@import`) and own scripts; a click

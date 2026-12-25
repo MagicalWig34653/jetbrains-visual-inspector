@@ -340,39 +340,68 @@ final class Stream
     // The related-files bar also lists includes without any markup (settings, functions): the page names them
     // in one comment at its end. Only where the output starts like markup, so JSON and the like stay untouched
     // even without a Content-Type, and not where a fixed length or another content type says otherwise.
-    // A buffer instead of a shutdown function: it sees the first byte and runs after the page's own buffers.
-    // Chunk size 1 passes everything on at once.
-    $named = false;
-    $comment = static function (): string {
-        if (!Stream::$markup || ($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD') {
-            return '';
-        }
+    // A buffer instead of a shutdown function: it sees the first byte and runs after the page's own buffers, also
+    // after one the page closed itself. Chunk size 1 passes everything on at once.
+    $unsuited = static function (): bool {
         foreach (headers_list() as $header) {
             if (preg_match('~^content-length:|^content-type:(?!\s*text/html)~i', $header) === 1) {
-                return '';
+                return true;
             }
+        }
+        return false;
+    };
+    $comment = static function () use ($unsuited): string {
+        if (!Stream::$markup || ($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD' || $unsuited()) {
+            return '';
         }
         $list = json_encode(array_keys(Stream::$included), \JSON_HEX_TAG | \JSON_UNESCAPED_SLASHES);
         return $list === false ? '' : "\n<!--vi-includes $list-->";
     };
-    $isMarkup = static fn (string $start): bool => str_starts_with(ltrim($start, " \t\r\n\xEF\xBB\xBF"), '<');
-    $first = '';
-    ob_start(static function (string $chunk, int $phase) use (&$first, &$named, $comment, $isMarkup): string {
+    // A page that compresses itself (ob_gzhandler or its own callback) hands this buffer compressed bytes, to
+    // which nothing can be appended. They are unpacked and packed again piece by piece.
+    $unpacker = static function (string $start) use ($unsuited): array {
+        foreach (headers_list() as $header) {
+            if (preg_match('~^content-encoding:\s*(gzip|deflate)\s*$~i', $header, $m) === 1
+                && function_exists('inflate_init') && !$unsuited()) {
+                $encoding = strtolower($m[1]) === 'gzip' ? \ZLIB_ENCODING_GZIP : \ZLIB_ENCODING_DEFLATE;
+                $in = inflate_init($encoding);
+                if (@inflate_add(inflate_init($encoding), $start) !== false) {
+                    return [$in, deflate_init($encoding)];
+                }
+            }
+        }
+        return [null, null];
+    };
+    $started = false;
+    $in = $out = null;
+    $first = $tail = '';
+    ob_start(static function (string $chunk, int $phase) use (&$started, &$in, &$out, &$first, &$tail, $comment, $unpacker): string {
+        if (($phase & \PHP_OUTPUT_HANDLER_CLEAN) !== 0) {
+            return $chunk; // discarded by PHP
+        }
+        if (!$started && $chunk !== '') {
+            $started = true;
+            [$in, $out] = $unpacker($chunk);
+        }
+        $text = $chunk;
+        if ($in !== null) {
+            // Bytes after the end of the compressed stream are passed on untouched, behind it.
+            $text = $tail === '' && inflate_get_status($in) !== \ZLIB_STREAM_END ? @inflate_add($in, $chunk) : false;
+            if ($text === false) {
+                $tail .= $chunk;
+                $text = '';
+            }
+        }
         if ($first === '') {
-            $first = substr(ltrim($chunk, " \t\r\n\xEF\xBB\xBF"), 0, 1);
+            $first = substr(ltrim($text, " \t\r\n\xEF\xBB\xBF"), 0, 1);
         }
-        if (($phase & \PHP_OUTPUT_HANDLER_FINAL) === 0 || ($phase & \PHP_OUTPUT_HANDLER_CLEAN) !== 0
-            || $named || !$isMarkup($first)) {
-            return $chunk;
+        $final = ($phase & \PHP_OUTPUT_HANDLER_FINAL) !== 0;
+        if ($final && $first === '<') {
+            $text .= $comment();
         }
-        return $chunk . $comment();
+        if ($out === null) {
+            return $text;
+        }
+        return deflate_add($out, $text, $final ? \ZLIB_FINISH : \ZLIB_SYNC_FLUSH) . ($final ? $tail : '');
     }, 1);
-    // A page that compresses itself hands the buffer above gzip bytes, to which nothing can be appended. Its
-    // text is still readable in its own buffer when the script ends, so the comment goes in there.
-    register_shutdown_function(static function () use (&$named, $comment, $isMarkup): void {
-        if (in_array('ob_gzhandler', ob_list_handlers(), true) && $isMarkup((string) ob_get_contents())) {
-            echo $comment();
-            $named = true;
-        }
-    });
 })();

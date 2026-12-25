@@ -70,13 +70,22 @@ echo "2. enabled, opcache off";         DEV=1 start on  && {
     tail -n 1 "$WORK/$page" | grep -q '^<!--vi-includes \[.*"partials/menu\.php".*\]-->$' ||
       fail "$page: the last line does not name partials/menu.php"
   done
-  # With and without a browser that accepts gzip: named exactly once, and compressed JSON stays valid.
-  for accept in gzip identity; do
-    curl -fs --compressed -H "Accept-Encoding: $accept" "$URL/compressed.php" -o "$WORK/compressed.html" ||
-      fail "fetch compressed.php"
-    [[ "$(grep -c 'vi-includes' "$WORK/compressed.html")" == 1 ]] &&
-      tail -n 1 "$WORK/compressed.html" | grep -q '^<!--vi-includes \[.*"partials/settings\.php".*\]-->$' ||
-      fail "compressed.php ($accept): the includes are not named once at the end"
+  # Compressed pages, with and without a browser that accepts it: every include named exactly once at the end,
+  # and the page itself the same either way. compressed-own.php always sends gzip, whatever was asked for.
+  for page in compressed.php compressed-closed.php compressed-stacked.php compressed-own.php; do
+    for accept in gzip deflate identity; do
+      [[ "$page" == compressed-own.php && "$accept" != gzip ]] && continue
+      out="$WORK/$page.$accept"
+      curl -fs --compressed -H "Accept-Encoding: $accept" "$URL/$page" -o "$out" || fail "fetch $page ($accept)"
+      [[ "$(grep -c 'vi-includes' "$out")" == 1 ]] &&
+        tail -n 1 "$out" | grep -q '^<!--vi-includes \[.*\]-->$' &&
+        tail -n 1 "$out" | grep -q '"partials/menu\.php"' && tail -n 1 "$out" | grep -q '"partials/settings\.php"' ||
+        fail "$page ($accept): the includes are not named once at the end"
+    done
+    [[ "$page" == compressed-own.php ]] && continue
+    for accept in gzip deflate; do
+      cmp -s "$WORK/$page.$accept" "$WORK/$page.identity" || fail "$page ($accept): differs from the uncompressed page"
+    done
   done
   curl -fs --compressed "$URL/fragment.php?gz=1" -o "$WORK/fragment-gz.json"
   node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$WORK/fragment-gz.json" 2>/dev/null ||

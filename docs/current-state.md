@@ -29,6 +29,11 @@ Balken; Klick stellt die Breite ein, der Link daneben öffnet die Regel. Code: `
 Lokal geprüft: `npm test -w browser-extension` 283 und `test:e2e` 30 bestanden, Lauf in PhpStorm 2026.3.2.
 Die Kotlin-Tests laufen nur in der CI des PR. Nicht geprüft: WebStorm, sichtbare IDE, PHP-Seite in der IDE.
 
+Nacharbeit nach der Abnahme (PR #22): „applies“ prüft die ganze Abfrage, nicht lesbare Stylesheets werden
+genannt, Balken sehen wie Knöpfe aus und bleiben beim Neuladen stehen. Lokal: `npm test -w
+browser-extension` 287, `typecheck`, `e2e/media.test.ts` 3, `MediaBreakpointsTest` 11 (mit `kotlinc`), Lauf in
+PhpStorm 2026.3.2. `MediaBarTest` und die übrigen Suiten laufen nur in der CI.
+
 ## Acceptance findings of the HIG fixes (2026-12-25, PR 20)
 
 A rejected address shows its reason at the field, "Highlight removed" follows the page's answer (Escape too), the

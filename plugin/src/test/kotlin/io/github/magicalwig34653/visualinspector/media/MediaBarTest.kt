@@ -4,6 +4,7 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import java.awt.Component
 import java.awt.Container
 import javax.swing.AbstractButton
+import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JToggleButton
 import kotlin.math.pow
@@ -33,7 +34,7 @@ class MediaBarTest : BasePlatformTestCase() {
     }
 
     fun testAClickOnABarSetsTheWidthAndTheSecondWayOpensTheRule() {
-        bar.show(listOf(Breakpoint(Boundary(Boundary.Kind.MAX, 480), listOf(phoneRule))))
+        bar.show(listOf(Breakpoint(Boundary(Boundary.Kind.MAX, 480), listOf(phoneRule), setOf("(max-width: 480px)"))))
         button("Set width to 480 px (up to 480 px)").doClick()
         button("site.css:21").doClick()
         assertEquals(listOf<Int?>(480), widths)
@@ -43,8 +44,36 @@ class MediaBarTest : BasePlatformTestCase() {
     fun testAPageWithoutQueriesSaysSo() {
         bar.show(emptyList())
         assertTrue(bar.note.isVisible)
-        bar.show(listOf(Breakpoint(Boundary(Boundary.Kind.MIN, 900), listOf(phoneRule))))
+        bar.show(listOf(Breakpoint(Boundary(Boundary.Kind.MIN, 900), listOf(phoneRule), setOf("(min-width: 900px)"))))
         assertTrue(!bar.note.isVisible)
+    }
+
+    private fun texts(of: Component = bar): List<String> =
+        listOfNotNull((of as? JLabel)?.takeIf { it.isVisible }?.text) +
+            (of as? Container)?.components.orEmpty().filter { it.isVisible }.flatMap(::texts)
+
+    fun testAnUnreadableStylesheetIsNamedAndNoQueriesAreNotClaimed() {
+        bar.show(emptyList(), listOf("cdn.example.com/kit.css"))
+        assertTrue(!bar.note.isVisible)
+        assertTrue(texts().any { "cdn.example.com/kit.css" in it })
+    }
+
+    fun testAReloadKeepsTheBarsAndAnotherPageDropsThem() {
+        val bars = listOf(Breakpoint(Boundary(Boundary.Kind.MAX, 480), listOf(phoneRule), setOf("(max-width: 480px)")))
+        bar.show(bars)
+        val first = button("site.css:21")
+        bar.show(bars)
+        assertSame(first, button("site.css:21"))
+        assertTrue(samePage("http://x/a.html#top", "http://x/a.html"))
+        assertTrue(!samePage("http://x/b.html", "http://x/a.html"))
+        assertTrue(!samePage("http://x/a.html", null))
+    }
+
+    fun testARuleWithoutAProjectFileHasNoLink() {
+        bar.show(listOf(Breakpoint(Boundary(Boundary.Kind.MAX, 500), emptyList(), setOf("(max-width: 500px)"))))
+        assertTrue("no project file" in texts())
+        button("Set width to 500 px (up to 500 px)").doClick()
+        assertEquals(listOf<Int?>(500), widths.toList())
     }
 
     private val content = JPanel()

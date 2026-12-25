@@ -35,7 +35,28 @@ after(() => browser?.close());
 
 test("the built inspector reports every stylesheet of the page", async () => {
   const report = await page.evaluate(() => (window as any).startInspector.mediaSheets());
-  assert.deepEqual(report, { sheets: [{ href: "/css/site.css" }, { href: "/css/print.css" }] });
+  assert.deepEqual(report, {
+    sheets: [
+      {
+        href: "/css/site.css",
+        queries: ["(max-width: 900px)", "screen and (max-width: 480px)", "(min-width: 1100px)"],
+      },
+      { href: "/css/print.css", queries: ["print"] },
+    ],
+  });
+});
+
+test("script-added styles are reported by their queries, a closed foreign sheet by its name", async () => {
+  const other = await browser.newPage();
+  await other.route("http://**.test/**", (route) => route.request().url().endsWith(".css")
+    ? route.fulfill({ body: "@media (max-width: 500px) { p { color: red } }", contentType: "text/css" })
+    : route.fulfill({ body: '<link rel="stylesheet" href="http://cdn.test/kit.css">', contentType: "text/html" }));
+  await other.goto("http://site.test/");
+  await other.addStyleTag({ content: "@media (max-width: 640px) { p { margin: 0 } }" });
+  await other.addScriptTag({ content: buildInspector() as string });
+  const report = await other.evaluate(() => (window as any).startInspector.mediaSheets());
+  assert.deepEqual(report, { sheets: [{ unread: "cdn.test/kit.css" }, { queries: ["(max-width: 640px)"] }] });
+  await other.close();
 });
 
 test("at 390 px the phone rule visibly applies, at 768 px the tablet rule", async () => {

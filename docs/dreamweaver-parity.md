@@ -16,7 +16,7 @@ belegt, aus allgemeinem Wissen.
 | CSS-Regel → betroffene Elemente | **neu:** „Highlight“ aus `.css` und `<style>` | – |
 | CSS-Designer, Eigenschaften (gesetzt/berechnet) | **neu:** nur Lesen und Springen (ADR 0014) | 1 (erledigt) |
 | Leiste „verwandte Dateien“ (Includes, Stylesheets, Skripte) | fehlt | 2 |
-| Fensterbreiten und Media-Query-Leiste | fehlt | 3 |
+| Fensterbreiten und Media-Query-Leiste | vorhanden (nur Breiten, ohne Höhen) | 3 (erledigt) |
 | Aus dem HTML/PHP-Code zu den CSS-Regeln des Tags (ungeprüft) | fehlt | 4 |
 | DOM-Baum der Seite (DOM panel) | fehlt | 5 |
 | Vorschau in externen Browsern und Geräten (ungeprüft) | fehlt (Backlog 18) | 6 |

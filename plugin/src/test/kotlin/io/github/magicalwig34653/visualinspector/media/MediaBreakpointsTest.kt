@@ -42,7 +42,7 @@ class MediaBreakpointsTest {
         val report = MediaReport.parse("""{"sheets":[{"href":"/css/site.css"},{"href":"/css/print.css"}]}""")!!
         val found = resolver.resolve(report)
         assertEquals(
-            listOf("MAX 480 css/site.css:21", "MAX 900 css/site.css:14", "MIN 1100 css/site.css:28"),
+            listOf("MAX 480 css/site.css:20", "MAX 900 css/site.css:13", "MIN 1100 css/site.css:27"),
             found.breakpoints.map { b -> "${b.boundary.kind} ${b.boundary.px} " + b.places.joinToString { "${it.path}:${it.line}" } },
         )
         assertEquals(setOf("css/site.css", "css/print.css"), found.files)

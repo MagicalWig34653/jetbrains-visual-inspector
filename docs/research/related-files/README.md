@@ -1,0 +1,12 @@
+# Leiste „verwandte Dateien“: Durchlauf in einer Test-IDE (2026-12-25)
+
+IntelliJ IDEA 2026.2.3 (Ersatz für PhpStorm) unter Xvfb auf GitHub, erfundene Beispielseite
+`test-fixtures/php-site`, `php -S` mit dem PHP-Skript, echte Mausklicks. Gesteuert von einem Wegwerf-Treiber, der
+nie zusammengeführt wird.
+
+| Bild | Hier prüfen |
+| --- | --- |
+| `1-bar-light.png`, `1-bar-dark.png` | Unter der Adresse stehen die Dateien der Seite `shop.php` |
+| `2-click-base-css.png` | Klick auf `base.css` hat die Datei links im Editor geöffnet |
+| `3-click-menu-php.png` | Dasselbe für die eingebundene `menu.php` |
+| `4-no-page-dark.png` | Ohne Seite gibt es keine Leiste |

@@ -20,7 +20,13 @@ import io.github.magicalwig34653.visualinspector.css.StyleResolver
 import io.github.magicalwig34653.visualinspector.css.StylesReport
 import io.github.magicalwig34653.visualinspector.media.MediaSupport
 import java.nio.file.Path
+import com.intellij.openapi.ui.ComponentValidator
 import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.ui.ValidationInfo
+import com.intellij.ui.DocumentAdapter
+import com.intellij.ui.JBColor
+import com.intellij.ui.SimpleTextAttributes
+import javax.swing.event.DocumentEvent
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.ui.components.JBLabel
@@ -103,7 +109,11 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     /** Project-relative path of the HTML file currently shown (null when not an IDE-served project page). */
     @Volatile override var loadedRelativePath: String? = null
         private set
-    private val address = JBTextField().apply { emptyText.text = "http://localhost:8000/page.php" }
+    private val address = JBTextField().apply {
+        val color = JBColor(PreviewAddress.PLACEHOLDER_LIGHT, PreviewAddress.PLACEHOLDER_DARK)
+        emptyText.appendText(PreviewUrlPolicy.EXAMPLE, SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, color))
+    }
+    private val addressError = ComponentValidator(this)
     /** The full URL behind the short address of the last page the plugin opened itself. */
     private var generatedUrl: String? = null
     private val token = PreviewGate.newToken()
@@ -133,10 +143,9 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         highlightedQuery.addHandler { raw ->
             // The count is page data: only a plain number is used.
             val count = raw?.toIntOrNull()
-            val label = highlightLabel
-            if (count != null && count >= 0 && label != null && isMainFrameTrusted()) {
+            val result = if (count != null && isMainFrameTrusted()) PageStatus.answered(highlightLabel, count) else null
+            if (result != null) {
                 highlightLabel = null
-                val result = PageStatus.highlighted(label, count)
                 setStatus(result)
                 if (count == 0) ApplicationManager.getApplication().invokeLater({
                     if (!disposed) host.warn(result)
@@ -276,6 +285,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             }
         }, browser.cefBrowser)
 
+        addressError.installOn(address)
+        address.document.addDocumentListener(object : DocumentAdapter() {
+            override fun textChanged(e: DocumentEvent) = addressError.updateInfo(null)
+        })
         val go = JButton("Go").apply { addActionListener { loadTyped() } }
         address.addActionListener { loadTyped() }
         inspectToggle.addActionListener { setInspectMode(inspectToggle.isSelected) }
@@ -316,13 +329,12 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
     fun load(url: String) {
         if (!PreviewUrlPolicy.isAllowedTarget(url)) {
-            Messages.showErrorDialog(
-                project,
-                "Only pages from this computer can be previewed, for example http://localhost:8000/page.php.",
-                "Visual Inspector",
-            )
+            // At the field, not in a dialog: the reason stays next to what has to change.
+            address.requestFocusInWindow()
+            addressError.updateInfo(ValidationInfo(PreviewUrlPolicy.rejection(url), address))
             return
         }
+        addressError.updateInfo(null)
         loadFailure = null
         pageReady = false
         host.clearWarning() // it is about the page before this one
@@ -395,11 +407,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         setStatus("Highlighting $label…")
     }
 
-    /** Frames the elements a CSS selector applies to. */
+    /** Takes the frames off the page; the status follows the page's answer. */
     override fun clearHighlight() {
         highlightLabel = null
         sendToPage(BridgeMessage.Clear(null))
-        setStatus("Highlight removed")
     }
 
     /** Frames the elements a CSS selector applies to. */

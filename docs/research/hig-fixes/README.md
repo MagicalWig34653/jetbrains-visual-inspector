@@ -17,3 +17,11 @@ Vorher: `main` d86c65d (Lauf 51668464483). Nachher: Commit der Korrekturen auf `
 
 In der echten IDE hat Enter nach Alt+Pfeiltasten die Zeile 20 (`<h1>`) geöffnet.
 Nicht geprüft: VoiceOver, sichtbare IDE auf macOS, WebStorm und PhpStorm von Hand.
+
+## Nachbesserung nach der Abnahme (25.12.2026, PR 20)
+
+Gleiche IDE und Testseite. `h4-start*`, `b1-schmal*` und `h6-vorschlag*` sind neu aufgenommen; neu sind
+`adresse-abgewiesen.png`, `h3-escape.png` und `h7-nur-tasten.png`. H-6 bleibt ein Vorschlag, nicht gebaut.
+
+Der Weg nur mit Tasten lief in der IDE: Find Action > „Open Local Server Page“, Adresse tippen, Enter, viermal Tab
+in die Vorschau, Alt+Pfeile, Enter; der Cursor stand in Zeile 20. Nicht geprüft: macOS, VoiceOver.

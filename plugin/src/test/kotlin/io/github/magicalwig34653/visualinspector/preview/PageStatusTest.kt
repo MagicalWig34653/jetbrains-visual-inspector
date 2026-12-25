@@ -59,5 +59,18 @@ class PageStatusTest {
         for (step in listOf("Open Current HTML File in Visual Inspector", "press Go", "Copy PHP Server Command for Visual Inspector")) {
             org.junit.Assert.assertTrue(step, text.contains(step))
         }
+        // The action hangs in the editor's context menu only, so "right-click the file" leads nowhere.
+        org.junit.Assert.assertTrue(text, text.contains("right-click in its text"))
+        // The command comes before the address it makes reachable.
+        org.junit.Assert.assertTrue(text, text.indexOf("Copy PHP Server Command") < text.indexOf("press Go"))
+        // Readable without a mouse, unlike a tooltip.
+        org.junit.Assert.assertTrue(text, text.contains("Alt+arrow keys"))
+    }
+
+    @org.junit.Test fun thePageAnswerBecomesTheStatus() {
+        org.junit.Assert.assertEquals("Highlight removed", PageStatus.answered(null, -1))
+        org.junit.Assert.assertEquals("Highlighted a.html in 1 place", PageStatus.answered("a.html", 1))
+        assertNull(PageStatus.answered(null, 1)) // nothing was asked for
+        assertNull(PageStatus.answered("a.html", -7)) // page data: only known values count
     }
 }

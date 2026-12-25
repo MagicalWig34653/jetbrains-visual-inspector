@@ -1,5 +1,6 @@
 package io.github.magicalwig34653.visualinspector.preview
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,5 +26,13 @@ class PreviewUrlPolicyTest {
         assertTrue(PreviewUrlPolicy.isAllowedNavigation("about:blank"))
         assertFalse(PreviewUrlPolicy.isAllowedNavigation("about:srcdoc"))
         assertFalse(PreviewUrlPolicy.isAllowedNavigation("https://localhost/"))
+    }
+
+    @Test fun aTypedLoopbackAddressGetsItsScheme() {
+        assertEquals("http://localhost:8000/shop.php", PreviewUrlPolicy.completed(" localhost:8000/shop.php "))
+        assertEquals("http://127.0.0.1", PreviewUrlPolicy.completed("127.0.0.1"))
+        for (u in listOf("http://localhost/", "https://localhost/", "example.com", "localhost.evil.com", "localhost@evil.com", "")) {
+            assertEquals(u, PreviewUrlPolicy.completed(u))
+        }
     }
 }

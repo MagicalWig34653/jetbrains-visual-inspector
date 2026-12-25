@@ -291,3 +291,54 @@ test("after live CSS moves the layout, frames follow their elements and the hove
   });
   assert.deepEqual(back.frames, back.elements);
 });
+
+const hoverTip = () => page.evaluate(() => {
+  const host = [...document.documentElement.children].find((el) => el.shadowRoot)!;
+  const tip = host.shadowRoot!.querySelector<HTMLElement>(".tip")!;
+  return tip.style.display === "none" ? "" : tip.textContent!;
+});
+
+test("a highlight below the visible part scrolls the page to it", { skip }, async () => {
+  await page.setViewportSize({ width: 800, height: 120 });
+  await start();
+  await page.evaluate(() => (window as any).inspector.highlightSelector("input.qty"));
+  const seen = await page.locator("input.qty").evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= window.innerHeight;
+  });
+  assert.equal(seen, true);
+  await page.setViewportSize({ width: 1280, height: 720 });
+});
+
+test("frames stay on their elements when the preview gets narrower", { skip }, async () => {
+  await start();
+  await page.evaluate(() => (window as any).inspector.highlightSelector("p.lead"));
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const widths = await page.evaluate(() => {
+    const host = [...document.documentElement.children].find((el) => el.shadowRoot)!;
+    const width = (el: Element) => Math.round(el.getBoundingClientRect().width);
+    return [width(host.shadowRoot!.querySelector(".box.hl")!), width(document.querySelector("p.lead")!)];
+  });
+  assert.equal(widths[0], widths[1]);
+  await page.setViewportSize({ width: 1280, height: 720 });
+});
+
+test("Escape in the preview removes the highlight", { skip }, async () => {
+  await start();
+  await page.evaluate(() => (window as any).inspector.highlightSelector(".products li"));
+  await page.keyboard.press("Escape");
+  assert.equal(await boxes(), 0);
+});
+
+test("an element can be chosen and opened with the keyboard alone", { skip }, async () => {
+  await start();
+  for (let i = 0; i < 20 && !(await hoverTip()).startsWith("div.hero"); i++) {
+    await page.keyboard.press(i === 0 ? "Alt+ArrowDown" : "Alt+ArrowRight");
+  }
+  await page.keyboard.press("Alt+ArrowDown");
+  assert.match(await hoverTip(), /^h1 /);
+  await page.keyboard.press("Enter");
+  const message = JSON.parse(await page.evaluate(() => (window as any).sent.at(-1) as string));
+  assert.equal(at(message.path, message.offset), "shop.php:20");
+});

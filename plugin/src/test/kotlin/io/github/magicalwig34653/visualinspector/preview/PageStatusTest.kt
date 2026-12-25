@@ -53,4 +53,11 @@ class PageStatusTest {
         assertTrue(other, other.startsWith("127.0.0.1:5173 did not load the page."))
         assertNull(PageStatus.loadFailure("http://localhost:8000/", -3)) // a cancelled navigation is no failure
     }
+
+    @org.junit.Test fun beforeTheFirstPageThePreviewSaysWhatToDo() {
+        val text = PageStatus.NO_PAGE_STEPS
+        for (step in listOf("Open Current HTML File in Visual Inspector", "press Go", "Copy PHP Server Command for Visual Inspector")) {
+            org.junit.Assert.assertTrue(step, text.contains(step))
+        }
+    }
 }

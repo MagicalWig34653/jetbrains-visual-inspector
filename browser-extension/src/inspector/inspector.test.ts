@@ -70,13 +70,15 @@ interface FakeEvent {
   target: unknown;
   isTrusted: boolean;
   altKey: boolean;
+  key: string;
   defaultPrevented: boolean;
   propagationStopped: boolean;
   preventDefault(): void;
   stopPropagation(): void;
 }
-function event(target: unknown, opts: { trusted?: boolean; alt?: boolean } = {}): FakeEvent {
+function event(target: unknown, opts: { trusted?: boolean; alt?: boolean; key?: string } = {}): FakeEvent {
   return {
+    key: opts.key ?? "",
     target,
     isTrusted: opts.trusted ?? true,
     altKey: opts.alt ?? false,
@@ -105,6 +107,8 @@ function installDom(): void {
   const win = {
     scrollX: 5,
     scrollY: 7,
+    innerWidth: 800,
+    innerHeight: 600,
     addEventListener(type: string, fn: Listener, capture?: unknown) {
       listeners.set(type, [...(listeners.get(type) ?? []), { fn, capture }]);
     },
@@ -122,6 +126,7 @@ function installDom(): void {
   };
   const doc = {
     documentElement: html,
+    body,
     createElement: (tag: string) => new StubElement(tag),
     querySelectorAll: (selector: string) => {
       assert.equal(selector, "[data-vi-src]");
@@ -632,4 +637,96 @@ test("fixture: highlight for an offset that no element carries draws nothing", (
   inspector = startInspector(h.transport);
   inspector.receive(JSON.stringify({ v: 1, type: "highlight", path: "index.html", offset: sourceOffset("<tr>") + 1 }));
   assert.equal(highlightBoxes().length, 0);
+});
+
+const below = { left: 10, top: 900, width: 30, height: 40 };
+const show = (offset: number) => inspector.receive(`{"v":1,"type":"highlight","path":"a.html","offset":${offset}}`);
+
+test("a highlight outside the visible part scrolls to the first framed element", () => {
+  const first = body.child("li", "a.html:9");
+  const second = body.child("li", "a.html:9");
+  first.rect = below;
+  second.rect = below;
+  inspector = startInspector(h.transport);
+  show(9);
+  assert.deepEqual(first.scrolledIntoView, [{ block: "center", inline: "nearest" }]);
+  assert.equal(second.scrolledIntoView.length, 0);
+});
+
+test("frames follow their elements when the window is resized or anything scrolls", () => {
+  const el = body.child("li", "a.html:9");
+  inspector = startInspector(h.transport);
+  show(9);
+  for (const [type, left] of [["resize", 100], ["scroll", 200]] as const) {
+    el.rect = { left, top: 20, width: 30, height: 40 };
+    dispatch(type, event(el));
+    flushFrames();
+    assert.equal(highlightBoxes()[0]!.style.left, `${left + 5}px`, type);
+  }
+});
+
+test("Escape removes the frames; a synthetic Escape does not", () => {
+  const el = body.child("li", "a.html:9");
+  inspector = startInspector(h.transport);
+  show(9);
+  dispatch("keydown", event(el, { key: "Escape", trusted: false }));
+  assert.equal(highlightBoxes().length, 1);
+  dispatch("keydown", event(el, { key: "Escape" }));
+  assert.equal(highlightBoxes().length, 0);
+});
+
+test("in inspect mode Alt+arrows walk the elements and Enter selects like a click", () => {
+  const list = body.child("ul", "a.html:1");
+  const first = list.child("li", "a.html:9");
+  const second = list.child("li", "a.html:11");
+  inspector = startInspector(h.transport);
+  inspector.setInspectMode(true);
+  const press = (key: string, alt = true) => {
+    const e = event(body, { key, alt });
+    dispatch("keydown", e);
+    return e;
+  };
+  press("ArrowDown"); // starts at the first element of the page
+  press("ArrowDown");
+  press("ArrowRight");
+  assert.equal(second.scrolledIntoView.length, 1);
+  press("ArrowLeft");
+  press("ArrowUp");
+  press("ArrowDown");
+  assert.equal(hoverBox().style.display, "block");
+  assert.match(tip().textContent, /li.*a\.html/);
+  assert.equal(press("Enter", false).defaultPrevented, true);
+  assert.equal(h.sent.at(-1), '{"v":1,"type":"navigate","path":"a.html","offset":9,"label":"li","index":0,"count":1}');
+  press("Escape", false);
+  assert.equal(hoverBox().style.display, "none");
+  assert.equal(press("Enter", false).defaultPrevented, false, "Enter belongs to the page again");
+  assert.ok(first);
+});
+
+test("Alt+arrows stay with the page when inspect mode is off", () => {
+  body.child("li", "a.html:9");
+  inspector = startInspector(h.transport);
+  const e = event(body, { key: "ArrowDown", alt: true });
+  dispatch("keydown", e);
+  assert.equal(e.defaultPrevented, false);
+});
+
+test("scrolling moves the hover frame along and never pulls the page back to the chosen element", () => {
+  const el = body.child("li", "a.html:9");
+  inspector = startInspector(h.transport);
+  inspector.setInspectMode(true);
+  dispatch("keydown", event(body, { key: "ArrowDown", alt: true }));
+  const scrolls = el.scrolledIntoView.length;
+  el.rect = { left: 10, top: 300, width: 30, height: 40 };
+  dispatch("scroll", event(el));
+  flushFrames();
+  assert.equal(el.scrolledIntoView.length, scrolls);
+  assert.equal(hoverBox().style.top, "307px");
+  dispatch("pointermove", event(el));
+  flushFrames();
+  el.rect = { left: 10, top: 100, width: 30, height: 40 };
+  dispatch("scroll", event(el));
+  flushFrames();
+  assert.equal(hoverBox().style.display, "block");
+  assert.equal(hoverBox().style.top, "107px");
 });

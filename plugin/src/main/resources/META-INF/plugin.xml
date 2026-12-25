@@ -52,6 +52,9 @@
                 <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="ctrl alt shift PERIOD"/>
                 <keyboard-shortcut keymap="Mac OS X" first-keystroke="ctrl alt shift PERIOD"/>
             </action>
+            <action id="VisualInspector.RemoveHighlight"
+                    class="io.github.magicalwig34653.visualinspector.action.RemoveHighlightAction"
+                    text="Remove Highlight from Visual Inspector Preview"/>
             <action id="VisualInspector.NextInstance"
                     class="io.github.magicalwig34653.visualinspector.action.NextInstanceAction"
                     text="Next Instance in Visual Inspector Preview">

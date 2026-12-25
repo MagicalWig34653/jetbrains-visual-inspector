@@ -12,6 +12,10 @@ object PageStatus {
     private const val ERR_CONNECTION_REFUSED = -102
 
     const val NOTHING_LOADED = "The preview has not loaded a page yet. Enter its address and press Go."
+    const val NO_PAGE_TITLE = "No page loaded yet"
+    const val NO_PAGE_STEPS = "HTML: right-click the file, then Visual Inspector > Open Current HTML File in Visual Inspector.\n" +
+        "PHP or a dev server: type its address above, then press Go.\n" +
+        "For PHP: Tools > Copy PHP Server Command for Visual Inspector."
     const val STILL_LOADING = "The page is still loading. Try again in a moment."
 
     /** Status after a `navigate` for [path], judged by the handler's [reply]. */

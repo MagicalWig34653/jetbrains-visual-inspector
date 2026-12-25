@@ -20,6 +20,7 @@ class HighlightStatusTest : BasePlatformTestCase() {
         override fun highlight(message: BridgeMessage.Highlight, label: String) { sent.add(label) }
         override fun openFile(relativePath: String) {}
         override fun focusAddressBar() {}
+        override fun clearHighlight() { sent.add("clear") }
     }
 
     private val warnings = mutableListOf<Notification>()
@@ -68,6 +69,16 @@ class HighlightStatusTest : BasePlatformTestCase() {
         val preview = FakePreview(null, shows = true)
         highlight(preview, "index.html", "<body>\n<h1>Ti<caret>tle</h1>\n</body>")
         assertEquals(listOf("index.html, line 2"), preview.sent)
+    }
+
+    fun testTheHighlightCanBeRemovedAgain() {
+        val preview = FakePreview(null)
+        project.service<PreviewHost>().panel = preview
+        val context = SimpleDataContext.builder().add(CommonDataKeys.PROJECT, project).build()
+        RemoveHighlightAction().actionPerformed(
+            AnActionEvent.createEvent(context, Presentation(), "test", ActionUiKind.NONE, null),
+        )
+        assertEquals(listOf("clear"), preview.sent)
     }
 
     fun testTheNextHighlightTakesTheOldWarningAway() {

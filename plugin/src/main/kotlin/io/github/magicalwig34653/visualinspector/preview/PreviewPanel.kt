@@ -97,13 +97,13 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val pageCards = JPanel(CardLayout())
     /** Files that have elements in the loaded page, from their `data-vi-src` attributes (not from the URL). */
     @Volatile private var pagePaths: Set<String> = emptySet()
-    private val inspectToggle = inspectToggleButton().apply {
-        toolTipText = "Inspect mode: hover frames elements, click opens the source (Alt+click in the page also toggles)"
-    }
+    private val inspectToggle = inspectToggleButton()
     /** Project-relative path of the HTML file currently shown (null when not an IDE-served project page). */
     @Volatile override var loadedRelativePath: String? = null
         private set
-    private val address = JBTextField("http://localhost:63342/")
+    private val address = JBTextField().apply { emptyText.text = "http://localhost:8000/page.php" }
+    /** The full URL behind the short address of the last page the plugin opened itself. */
+    private var generatedUrl: String? = null
     private val token = PreviewGate.newToken()
     private val host = project.service<PreviewHost>()
     private val messageHandler: PageMessageHandler = PageMessageHandler(
@@ -218,7 +218,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 currentOrigin = null
                 updateTrustUi()
                 setStatus("Page not loaded")
-                SwingUtilities.invokeLater { if (!disposed) showFailure(failure) }
+                // One sentence per line.
+                SwingUtilities.invokeLater {
+                    if (!disposed) showMessage("The page did not load", failure.replace(Regex("(?<=[.]) "), "\n"))
+                }
             }
 
             override fun onLoadEnd(b: CefBrowser?, frame: CefFrame?, httpStatusCode: Int) {
@@ -267,33 +270,51 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             }
         }, browser.cefBrowser)
 
-        val go = JButton("Go").apply { addActionListener { load(address.text.trim()) } }
-        address.addActionListener { load(address.text.trim()) }
+        val go = JButton("Go").apply { addActionListener { loadTyped() } }
+        address.addActionListener { loadTyped() }
         inspectToggle.addActionListener { setInspectMode(inspectToggle.isSelected) }
         val builtIn = JButton("Built-in server").apply { addActionListener { loadBuiltInServer() } }
         val south = JPanel(BorderLayout()).apply {
             add(status, BorderLayout.CENTER)
             add(trustButton, BorderLayout.EAST)
         }
-        val bar = JPanel(BorderLayout()).apply {
-            add(address, BorderLayout.CENTER)
-            add(JPanel(FlowLayout(FlowLayout.RIGHT, 2, 0)).apply { add(inspectToggle); add(go); add(builtIn) }, BorderLayout.EAST)
-        }
+        val bar = PreviewToolbar(
+            address,
+            JPanel(FlowLayout(FlowLayout.RIGHT, 2, 0)).apply { add(inspectToggle); add(go); add(builtIn) },
+        )
         component.add(bar, BorderLayout.NORTH)
         val split = OnePixelSplitter(true, 0.65f).apply {
             firstComponent = pageCards.apply {
                 add(browser.component, BROWSER_CARD)
                 add(failurePane, FAILURE_CARD)
             }
+            showMessage(PageStatus.NO_PAGE_TITLE, PageStatus.NO_PAGE_STEPS)
             secondComponent = styleList
         }
         component.add(split, BorderLayout.CENTER)
         component.add(south, BorderLayout.SOUTH)
     }
 
+    private fun loadTyped() {
+        val url = PreviewAddress.target(address.text.trim(), generatedUrl)
+        if (url != generatedUrl) address.text = url
+        load(url)
+    }
+
+    private fun openGenerated(url: String) {
+        generatedUrl = url
+        address.text = PreviewAddress.shown(url)
+        previewOrigin = originOfRaw(url)
+        load(url)
+    }
+
     fun load(url: String) {
         if (!PreviewUrlPolicy.isAllowedTarget(url)) {
-            Messages.showErrorDialog(project, "Only http://localhost and http://127.0.0.1 URLs can be previewed.", "Visual Inspector")
+            Messages.showErrorDialog(
+                project,
+                "Only pages from this computer can be previewed, for example http://localhost:8000/page.php.",
+                "Visual Inspector",
+            )
             return
         }
         loadFailure = null
@@ -306,10 +327,8 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
     private fun showCard(card: String) = (pageCards.layout as CardLayout).show(pageCards, card)
 
-    private fun showFailure(failure: String) {
-        val title = "The page did not load"
-        // One sentence per line, in the normal text colour: this is the only instruction on screen.
-        failureText.text = title + "\n\n" + failure.replace(Regex("(?<=[.]) "), "\n")
+    private fun showMessage(title: String, body: String) {
+        failureText.text = title + "\n\n" + body
         val centered = SimpleAttributeSet().also { StyleConstants.setAlignment(it, StyleConstants.ALIGN_CENTER) }
         failureText.styledDocument.setParagraphAttributes(0, failureText.document.length, centered, false)
         val bold = SimpleAttributeSet().also { StyleConstants.setBold(it, true) }
@@ -322,11 +341,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             val manager = BuiltInServerManager.getInstance()
             val url = previewUrl(null)
             ApplicationManager.getApplication().invokeLater({
-                if (!disposed) {
-                    address.text = url
-                    previewOrigin = originOfRaw(url)
-                    load(url)
-                }
+                if (!disposed) openGenerated(url)
             }, ModalityState.any())
         }
     }
@@ -351,11 +366,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         ApplicationManager.getApplication().executeOnPooledThread {
             val url = previewUrl(relativePath)
             ApplicationManager.getApplication().invokeLater({
-                if (!disposed) {
-                    address.text = url
-                    previewOrigin = originOfRaw(url)
-                    load(url)
-                }
+                if (!disposed) openGenerated(url)
             }, ModalityState.any())
         }
     }
@@ -376,6 +387,13 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private fun expectHighlight(label: String) {
         highlightLabel = label
         setStatus("Highlighting $label…")
+    }
+
+    /** Frames the elements a CSS selector applies to. */
+    override fun clearHighlight() {
+        highlightLabel = null
+        sendToPage(BridgeMessage.Clear(null))
+        setStatus("Highlight removed")
     }
 
     /** Frames the elements a CSS selector applies to. */
@@ -465,13 +483,13 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             return
         }
         if (isTrusted(origin)) return
-        val ok = Messages.showYesNoDialog(
+        val ok = Messages.showDialog(
             project,
             "Allow the Visual Inspector overlay and bridge on $origin?\n\n" +
                 "Scripts on that page can then ask the IDE to open files inside this project. Only trust servers you " +
                 "started yourself, in development. You can revoke this with \"Revoke trust\".",
-            "Trust $origin?", "Trust", "Cancel", Messages.getWarningIcon(),
-        ) == Messages.YES
+            "Trust $origin?", TrustPrompt.OPTIONS, TrustPrompt.DEFAULT, Messages.getWarningIcon(),
+        ) == TrustPrompt.TRUST
         if (ok && trustedOrigins.trust(origin)) browser.cefBrowser.reload()
     }
 

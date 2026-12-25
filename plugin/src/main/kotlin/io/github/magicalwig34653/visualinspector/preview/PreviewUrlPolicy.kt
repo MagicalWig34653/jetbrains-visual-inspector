@@ -16,6 +16,11 @@ object PreviewUrlPolicy {
             (uri.port == -1 || uri.port in 1..65535)
     }
 
+    private val schemeless = Regex("(localhost|127\\.0\\.0\\.1)(:\\d+)?([/?#].*)?")
+
+    /** What a user typed, with the scheme added when they left it out of a loopback address. */
+    fun completed(typed: String): String = typed.trim().let { if (schemeless.matches(it)) "http://$it" else it }
+
     /** Navigation inside the browser: the targets above plus the initial blank page. */
     fun isAllowedNavigation(url: String?): Boolean = url == BLANK || isAllowedTarget(url)
 }

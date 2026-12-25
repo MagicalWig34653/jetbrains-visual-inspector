@@ -91,6 +91,17 @@ class HighlightInPreviewAction : InspectorAction() {
     override fun actionPerformed(e: AnActionEvent) = highlight(e, next = false)
 }
 
+/** Takes the frames of the last highlight off the page. Not tied to a file, so it is there in any editor. */
+class RemoveHighlightAction : AnAction(), DumbAware {
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
+    override fun update(e: AnActionEvent) {
+        e.presentation.isEnabledAndVisible = ProductGuard.isSupportedIde() && e.project != null
+    }
+    override fun actionPerformed(e: AnActionEvent) {
+        e.project?.service<PreviewHost>()?.panel?.clearHighlight()
+    }
+}
+
 /** Re-sends `highlight` for the same tag with the next instance emphasized. */
 class NextInstanceAction : InspectorAction() {
     override fun appliesTo(file: VirtualFile) = file.isMarkup()

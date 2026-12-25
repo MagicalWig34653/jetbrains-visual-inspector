@@ -43,6 +43,7 @@ import javax.swing.JTextPane
 import javax.swing.text.SimpleAttributeSet
 import javax.swing.text.StyleConstants
 import java.awt.CardLayout
+import org.cef.handler.CefDisplayHandlerAdapter
 import org.cef.handler.CefLoadHandler
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.ui.jcef.JBCefBrowserBase
@@ -129,6 +130,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         emptyText.appendText(PreviewUrlPolicy.EXAMPLE, SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, color))
     }
     private val addressError = ComponentValidator(this)
+    private val follower = AddressFollower(address)
     /** The full URL behind the short address of the last page the plugin opened itself. */
     private var generatedUrl: String? = null
     private val token = PreviewGate.newToken()
@@ -211,6 +213,13 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         browser.setErrorPage { _, _, _ -> null }
 
         val client = browser.jbCefClient
+        // Links, redirects and history changes in the page move the address along.
+        client.addDisplayHandler(object : CefDisplayHandlerAdapter() {
+            override fun onAddressChange(b: CefBrowser?, frame: CefFrame?, url: String?) {
+                if (frame?.isMain != true) return
+                ApplicationManager.getApplication().invokeLater({ if (!disposed) followPage(url) }, ModalityState.any())
+            }
+        }, browser.cefBrowser)
         client.addRequestHandler(object : CefRequestHandlerAdapter() {
             override fun onBeforeBrowse(
                 b: CefBrowser?, frame: CefFrame?, request: CefRequest?, userGesture: Boolean, isRedirect: Boolean,
@@ -310,7 +319,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             add(status, BorderLayout.CENTER)
             add(trustButton, BorderLayout.EAST)
         }
-        val bar = PreviewToolbar(
+        val bar = previewToolbar(
             address,
             JPanel(FlowLayout(FlowLayout.RIGHT, 2, 0)).apply { add(inspectToggle); add(go); add(builtIn) },
         )
@@ -333,15 +342,22 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
     private fun loadTyped() {
         val url = PreviewAddress.target(address.text.trim(), generatedUrl)
-        if (url != generatedUrl) address.text = url
+        if (url != generatedUrl) follower.show(url)
         load(url)
     }
 
     private fun openGenerated(url: String) {
         generatedUrl = url
-        address.text = PreviewAddress.shown(url)
+        follower.show(PreviewAddress.shown(url))
         previewOrigin = TrustedOrigins.originOf(url)
         load(url)
+    }
+
+    private fun followPage(url: String?) {
+        val builtIn = previewOrigin != null && TrustedOrigins.originOf(url) == previewOrigin
+        val followed = follower.follow(url, builtIn) ?: return
+        // "Go" on the short address of a built-in server page must reload that page, query included.
+        generatedUrl = followed.takeIf { builtIn }
     }
 
     fun load(url: String) {
@@ -352,6 +368,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             return
         }
         addressError.updateInfo(null)
+        follower.accept()
         loadFailure = null
         pageReady = false
         host.clearWarning() // it is about the page before this one

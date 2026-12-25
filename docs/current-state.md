@@ -15,6 +15,13 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 outcome in `PageStatusTest`. The line wraps in a narrow tool window.
 Run with real clicks in IntelliJ IDEA 2026.2.3 under Xvfb on GitHub, before and after: `docs/research/status-line/`.
 
+## Address bar (2026-12-25, card B8360785, PR 29)
+
+The address field has its own row and follows the page (links, redirects, history); it never overwrites what is
+being typed. Completing `localhost:8000/…` with `http://` was already in main (`PreviewUrlPolicy.completed`).
+Parts: `preview/PreviewAddress.kt` (`AddressFollower`), `preview/PreviewToolbar.kt`. Pictures and limits:
+`docs/research/address-bar/`.
+
 ## One way to open a built-in server page (2026-12-25, card 24EAB654)
 
 `PreviewPanel.openFromBuiltInServer` serves both "Open in Inspector" (a file) and the "Built-in server" button

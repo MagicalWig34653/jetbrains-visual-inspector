@@ -73,8 +73,10 @@ Less sources (ADR 0013).
 
 The bar above the preview lists what the page is made of. So that includes without markup (settings, functions)
 appear too, the script appends `<!--vi-includes [...]-->` with the project-relative paths to a response in which
-it marked at least one tag, unless a `Content-Type` other than HTML or a `Content-Length` header is set. A JSON
-or other response assembled from marked HTML without a `Content-Type` header would get the comment too.
+it marked at least one tag and whose output starts with `<`, unless a `Content-Type` other than HTML or a
+`Content-Length` header is set. JSON and plain text stay untouched, with or without a `Content-Type`. The
+script adds one output buffer for this, which passes output on at once; a page that discards all buffers
+(`ob_end_clean()` in a loop) gets no comment.
 
 ## Limits (ADR 0004, 0011)
 

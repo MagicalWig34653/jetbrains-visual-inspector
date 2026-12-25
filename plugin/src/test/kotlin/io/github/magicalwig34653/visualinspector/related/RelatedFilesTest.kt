@@ -1,7 +1,9 @@
 package io.github.magicalwig34653.visualinspector.related
 
 import com.intellij.ui.components.ActionLink
+import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
+import io.github.magicalwig34653.visualinspector.media.CAPTION_COLOR
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.swing.Scrollable
@@ -73,6 +75,9 @@ class RelatedFilesTest {
         assertTrue(bar.isVisible)
         assertEquals(listOf("shop.php", "base.css", "admin/shop.php"), bar.links().map(ActionLink::getText))
         assertEquals("css/base.css", bar.links()[1].toolTipText)
+        // The IDE's help text grey is below 4.5:1; the caption uses the plugin's own one.
+        val caption = bar.links()[0].parent.components.filterIsInstance<JBLabel>().single()
+        assertEquals(CAPTION_COLOR, caption.foreground)
         assertTrue(bar.links().all { it.preferredSize.height >= JBUI.scale(20) })
         bar.links()[1].doClick()
         assertEquals(listOf("css/base.css"), opened)

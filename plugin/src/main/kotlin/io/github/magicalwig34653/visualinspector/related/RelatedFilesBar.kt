@@ -4,8 +4,8 @@ import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.util.ui.JBUI
-import com.intellij.util.ui.UIUtil
 import com.intellij.util.ui.WrapLayout
+import io.github.magicalwig34653.visualinspector.media.CAPTION_COLOR
 import java.awt.BorderLayout
 import java.awt.Dimension
 import java.awt.FlowLayout
@@ -46,7 +46,7 @@ class RelatedFilesBar(private val open: (String) -> Unit) : JPanel(BorderLayout(
         val names = files.groupingBy { it.substringAfterLast('/') }.eachCount()
         list.removeAll()
         if (files.isNotEmpty()) {
-            list.add(JBLabel("Files:").apply { foreground = UIUtil.getContextHelpForeground() })
+            list.add(JBLabel("Files:").apply { foreground = CAPTION_COLOR })
         }
         for (file in files) {
             val name = file.substringAfterLast('/')

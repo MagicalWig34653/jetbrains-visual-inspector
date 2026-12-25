@@ -338,19 +338,25 @@ final class Stream
     ini_set('opcache.enable', '0');
     Stream::register();
     // The related-files bar also lists includes without any markup (settings, functions): the page names them
-    // in one comment at its end. Pages with markup only (JSON and the like stay untouched), and not where a
-    // fixed length would cut the page off.
-    register_shutdown_function(static function (): void {
+    // in one comment at its end. Only where the output starts like markup, so JSON and the like stay untouched
+    // even without a Content-Type, and not where a fixed length or another content type says otherwise.
+    // A buffer instead of a shutdown function: it sees the first byte and runs after the page's own buffers.
+    // Chunk size 1 passes everything on at once.
+    $first = '';
+    ob_start(static function (string $chunk, int $phase) use (&$first): string {
+        if ($first === '') {
+            $first = substr(ltrim($chunk, " \t\r\n\xEF\xBB\xBF"), 0, 1);
+        }
+        if (($phase & \PHP_OUTPUT_HANDLER_FINAL) === 0 || ($phase & \PHP_OUTPUT_HANDLER_CLEAN) !== 0
+            || $first !== '<' || !Stream::$markup || ($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD') {
+            return $chunk;
+        }
         foreach (headers_list() as $header) {
             if (preg_match('~^content-length:|^content-type:(?!\s*text/html)~i', $header) === 1) {
-                return;
+                return $chunk;
             }
         }
-        if (Stream::$markup &&($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') {
-            $list = json_encode(array_keys(Stream::$included), \JSON_HEX_TAG | \JSON_UNESCAPED_SLASHES);
-            if ($list !== false) {
-                echo "\n<!--vi-includes $list-->";
-            }
-        }
-    });
+        $list = json_encode(array_keys(Stream::$included), \JSON_HEX_TAG | \JSON_UNESCAPED_SLASHES);
+        return $list === false ? $chunk : "$chunk\n<!--vi-includes $list-->";
+    }, 1);
 })();

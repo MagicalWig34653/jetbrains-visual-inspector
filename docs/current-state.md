@@ -9,7 +9,7 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
-## HIG fixes (2026-12-24, card C7D4806B, branch `brain/hig-fix-inspector`)
+## HIG fixes (2026-12-24, card C7D4806B, PR 18)
 
 Narrow toolbar, scroll to and following and removing of highlights, keyboard choice of elements, start text,
 address without scheme, short address for generated pages, safe default in the trust dialog. Tests:

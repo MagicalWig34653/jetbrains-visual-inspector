@@ -9,6 +9,12 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
+## Acceptance findings of the HIG fixes (2026-12-25, PR 20)
+
+A rejected address shows its reason at the field, "Highlight removed" follows the page's answer (Escape too), the
+start text names the editor's context menu and the keys, the example address is darker. Tests: `PageStatusTest`,
+`PreviewUrlPolicyTest`, `PreviewAddressTest`, `inspector.test.ts`.
+
 ## HIG fixes (2026-12-24, card C7D4806B, PR 18)
 
 Narrow toolbar, scroll to and following and removing of highlights, keyboard choice of elements, start text,

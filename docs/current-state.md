@@ -15,6 +15,7 @@ Pages that close their `ob_gzhandler` buffer themselves, leave a buffer open abo
 callback now name their includes: the script's buffer unpacks, appends the comment and packs again
 (`docs/php.md`). `php-support/tests/check.sh` with `compressed-closed.php`, `compressed-stacked.php` and
 `compressed-own.php` failed before the fix and passes with host PHP 8.6. Brotli is not covered.
+Run in a test IDE (IntelliJ IDEA stand-in) with before/after pictures: `docs/research/compressed-pages/`.
 
 ## Related files bar (2026-12-25, card 7099F757, PR 19)
 

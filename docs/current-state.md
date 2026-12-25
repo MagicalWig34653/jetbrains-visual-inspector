@@ -13,6 +13,7 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 
 `PageMessageHandler` returns the reply and what happened (`PageOutcome`); `PageStatus.of` words it, one test per
 outcome in `PageStatusTest`. The line wraps in a narrow tool window.
+Run with real clicks in IntelliJ IDEA 2026.2.3 under Xvfb on GitHub, before and after: `docs/research/status-line/`.
 
 ## One way to open a built-in server page (2026-12-25, card 24EAB654)
 

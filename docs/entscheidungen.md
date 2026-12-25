@@ -32,3 +32,5 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 - 2026-12-24: Hervorhebung aufheben per Escape in der Vorschau oder Kontextmenü-Aktion, kein eigener Knopf. Tastaturwahl mit Alt+Pfeilen und Enter nur bei „Inspect: on“. Grund: keine Umgestaltung.
 - 2026-12-24: Vor der ersten Seite steht in der Vorschau ein Text mit den nächsten Schritten, ohne Knopf (wie beim Ladefehler). Adressfeld startet leer mit Beispiel als Platzhalter.
 - 2026-12-24: H-6 (Vertrauen sichtbar oben statt unten rechts) ist nicht gebaut; Lino bekommt zuerst das Bild. Grund: deutlich sichtbare Änderung.
+- 2026-12-25: Leiste „verwandte Dateien“ (Karte 7099F757): Reihenfolge Seite, Includes, Stylesheets, eigene Skripte; nur vorhandene Dateien im Projekt, ohne `vendor/` und `node_modules/`; die Leiste ist leer unsichtbar. Grund: nur eigene Dateien, nichts Geratenes.
+- 2026-12-25: Das PHP-Skript hängt an Seiten mit markiertem HTML einen Kommentar mit den eingebundenen Dateien an. Grund: Includes ohne Markup (Einstellungen, Funktionen) sieht die Seite sonst nicht; JSON und andere Antworten bleiben unberührt.

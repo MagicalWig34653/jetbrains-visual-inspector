@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A bar above the preview lists the files of the page (the page, PHP includes, stylesheets, your scripts); a click opens the file.
+- The PHP support ends pages that have markup with one HTML comment naming the included files.
 - In a narrow tool window the buttons move below the address field instead of hiding it.
 - A highlight scrolls the page to the framed element, and frames stay on their elements when the preview is resized or scrolled.
 - A highlight can be removed: Escape in the preview, or "Remove Highlight from Visual Inspector Preview".

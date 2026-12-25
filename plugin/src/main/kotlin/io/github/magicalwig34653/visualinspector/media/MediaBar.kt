@@ -121,7 +121,8 @@ class MediaBar(private val setWidth: (Int?) -> Unit, private val open: (Place) -
             isContentAreaFilled = false
             isBorderPainted = false
             toolTipText = "Set the preview to ${boundary.px} px"
-            accessibleContext.accessibleName = "Set width to ${boundary.px} px ($label)"
+            // The getter: the field of that name in Component is still empty here.
+            getAccessibleContext().accessibleName = "Set width to ${boundary.px} px ($label)"
         }
 
         override fun getPreferredSize() = Dimension(JBUI.scale(160), JBUI.scale(22))

@@ -62,7 +62,14 @@ echo "1. disabled (no env value)";      DEV=0 start off && { fetch index.php "$W
 echo "2. enabled, opcache off";         DEV=1 start on  && {
   fetch index.php "$WORK/on1.html"; fetch index.php "$WORK/on2.html"
   as check "$FIX" "$WORK/on1.html" "$WORK/outside/outside.php"; as same "$WORK/on1.html" "$WORK/on2.html"
-  as stripped "$WORK/on1.html" "$WORK/off.html"; }
+  as stripped "$WORK/on1.html" "$WORK/off.html"
+  fetch fragment.php "$WORK/fragment.json"; node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' \
+    "$WORK/fragment.json" 2>/dev/null || fail "fragment.php: JSON without Content-Type is no longer valid"
+  for page in shop.php buffered.php; do
+    fetch "$page" "$WORK/$page"
+    tail -n 1 "$WORK/$page" | grep -q '^<!--vi-includes \[.*"partials/menu\.php".*\]-->$' ||
+      fail "$page: the last line does not name partials/menu.php"
+  done; }
 echo "3. enabled, opcache.enable_cli=1"; DEV=1 start oc -d opcache.enable_cli=1 -d opcache.validate_timestamps=1 && {
   fetch index.php "$WORK/oc1.html"; fetch index.php "$WORK/oc2.html"; fetch status.php "$WORK/status.json"
   echo "  opcache status: $(cat "$WORK/status.json")"

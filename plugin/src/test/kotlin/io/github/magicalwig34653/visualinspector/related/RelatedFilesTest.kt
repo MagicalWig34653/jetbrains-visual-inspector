@@ -1,6 +1,7 @@
 package io.github.magicalwig34653.visualinspector.related
 
 import com.intellij.ui.components.ActionLink
+import com.intellij.util.ui.JBUI
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.swing.Scrollable
@@ -72,6 +73,7 @@ class RelatedFilesTest {
         assertTrue(bar.isVisible)
         assertEquals(listOf("shop.php", "base.css", "admin/shop.php"), bar.links().map(ActionLink::getText))
         assertEquals("css/base.css", bar.links()[1].toolTipText)
+        assertTrue(bar.links().all { it.preferredSize.height >= JBUI.scale(20) })
         bar.links()[1].doClick()
         assertEquals(listOf("css/base.css"), opened)
         bar.show(emptyList())

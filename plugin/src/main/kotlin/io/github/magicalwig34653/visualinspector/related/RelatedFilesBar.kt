@@ -55,7 +55,11 @@ class RelatedFilesBar(private val open: (String) -> Unit) : JPanel(BorderLayout(
             } else {
                 file.substringBeforeLast('/').substringAfterLast('/') + "/" + name
             }
-            list.add(ActionLink(text) { open(file) }.apply { toolTipText = file })
+            list.add(ActionLink(text) { open(file) }.apply {
+                toolTipText = file
+                // At least 20 pt high, the smallest click target on a Mac.
+                border = JBUI.Borders.empty(2, 0)
+            })
         }
         isVisible = files.isNotEmpty()
         revalidate()

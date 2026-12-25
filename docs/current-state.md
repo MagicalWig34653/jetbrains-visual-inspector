@@ -9,6 +9,14 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
 
+## Banner for an untrusted page (2026-12-25, card 3B812633, HIG finding H-6) - not yet verified
+
+While the server of the loaded page is not trusted, a warning banner above the page says "Clicks are off." with the
+link "Trust host:port…" (`preview/TrustBanner.kt`); the bottom bar keeps only "Revoke trust". Tests:
+`TrustBannerTest`, `PageStatusTest`. **Nothing of it has been compiled or run** (the shared VM's build lock never
+became free): neither red nor green run, no run in an IDE, no pictures. Open: CI, the click-through (untrusted,
+allow, click an element), pictures light, dark and narrow, keyboard reach of the link.
+
 ## Related files bar (2026-12-25, card 7099F757, PR 19)
 
 A bar above the preview lists the page, its PHP includes, stylesheets (also `@import`) and own scripts; a click
@@ -44,8 +52,8 @@ start text names the editor's context menu and the keys, the example address is 
 
 Narrow toolbar, scroll to and following and removing of highlights, keyboard choice of elements, start text,
 address without scheme, short address for generated pages, safe default in the trust dialog. Tests:
-`inspector.test.ts`, `php-site.test.ts`, `preview/*Test`, `HighlightStatusTest`. Open: the banner for an
-untrusted page (HIG finding H-6) waits for the owner's yes to a picture; it is not built. Not checked: VoiceOver,
+`inspector.test.ts`, `php-site.test.ts`, `preview/*Test`, `HighlightStatusTest`. The banner for an
+untrusted page (H-6) was approved later, see above. Not checked: VoiceOver,
 keyboard choice in a visible IDE on macOS. Release 0.1.0 does not contain these changes.
 
 ## Honest messages (2026-12-24, cards FE5B93EB and A5A3E581, PR 13 and 14)

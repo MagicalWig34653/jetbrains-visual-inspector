@@ -22,7 +22,7 @@ object PageStatus {
     const val STILL_LOADING = "The page is still loading. Try again in a moment."
 
     /** Status while the page's server is not trusted; the way to allow it is above the page. */
-    fun inspectorOff(origin: String): String = ""
+    fun inspectorOff(origin: String): String = "Inspector is off for ${origin.substringAfter("://")}."
 
     /** Status after a `navigate` for [path], judged by the handler's [reply]. */
     fun opened(path: String, reply: String, label: String? = null): String =

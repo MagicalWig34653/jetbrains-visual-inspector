@@ -2,7 +2,8 @@
 
 IntelliJ IDEA 2026.2.3 (Ersatz für PhpStorm) unter Xvfb auf GitHub, erfundene Beispielseite
 `test-fixtures/php-site`, `php -S` mit dem PHP-Skript, echte Mausklicks. Gesteuert von einem Wegwerf-Treiber, der
-nie zusammengeführt wird.
+nie zusammengeführt wird. Stand: nach dem Zusammenführen mit PR 21. Die Knöpfe für Fensterbreiten und der violette Balken
+unter der Leiste stammen von dort.
 
 | Bild | Hier prüfen |
 | --- | --- |

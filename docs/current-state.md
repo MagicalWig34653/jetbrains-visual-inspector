@@ -21,6 +21,12 @@ Run with real clicks in IntelliJ IDEA 2026.2.3 (stand-in, under Xvfb on GitHub, 
 `shop.php` listed `shop.php`, `menu.php`, `shop.css`, `base.css`, `shop.js`, and each click opened its file. Not
 checked by hand in WebStorm or PhpStorm, nor with VoiceOver.
 
+## Acceptance findings of the HIG fixes (2026-12-25, PR 20)
+
+A rejected address shows its reason at the field, "Highlight removed" follows the page's answer (Escape too), the
+start text names the editor's context menu and the keys, the example address is darker. Tests: `PageStatusTest`,
+`PreviewUrlPolicyTest`, `PreviewAddressTest`, `inspector.test.ts`.
+
 ## HIG fixes (2026-12-24, card C7D4806B, PR 18)
 
 Narrow toolbar, scroll to and following and removing of highlights, keyboard choice of elements, start text,

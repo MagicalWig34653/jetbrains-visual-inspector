@@ -1,7 +1,9 @@
 package io.github.magicalwig34653.visualinspector.preview
 
 import io.github.magicalwig34653.visualinspector.action.HighlightMessages
+import io.github.magicalwig34653.visualinspector.bridge.ErrorCode
 import io.github.magicalwig34653.visualinspector.bridge.PageMessageHandler
+import io.github.magicalwig34653.visualinspector.bridge.PageOutcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,17 +14,77 @@ import org.junit.rules.TemporaryFolder
 class PageStatusTest {
     @get:Rule val project = TemporaryFolder()
 
-    private fun navigate(path: String): String =
-        PageMessageHandler({ project.root.toPath() }, { _, _ -> }, { _, _, _ -> }, { true }).navigate(path, 0, null)
+    private fun handler(trusted: Boolean = true) =
+        PageMessageHandler({ project.root.toPath() }, { _, _ -> }, { _, _, _ -> }, { trusted })
+
+    private fun status(json: String?, trusted: Boolean = true): String = PageStatus.of(handler(trusted).handle(json).outcome)
+
+    private fun click(path: String, label: String? = null): String {
+        val extra = label?.let { ""","label":"$it"""" }.orEmpty()
+        return status("""{"v":1,"type":"navigate","path":"$path","offset":0$extra}""")
+    }
 
     @Test fun openedIsOnlySaidWhenTheFileWasOpened() {
         project.newFile("index.html")
-        assertEquals("Opened index.html", PageStatus.opened("index.html", navigate("index.html")))
-        assertEquals("Opened index.html (h1)", PageStatus.opened("index.html", navigate("index.html"), "h1"))
+        assertEquals("Opened index.html", click("index.html"))
+        assertEquals("Opened index.html (h1)", click("index.html", "h1"))
+        assertEquals("Opened index.html", PageStatus.of(handler().navigate("index.html", 0, null).outcome))
+    }
+
+    @Test fun aMissingFileIsNamedWithTheNextStep() {
+        assertEquals("Could not open gone.css: the file is not in this project. Reload the page and try again.", click("gone.css"))
+    }
+
+    @Test fun aLinkOutOfTheProjectIsNotOpened() {
+        val outside = java.nio.file.Files.createTempFile("vi-outside", ".html")
+        java.nio.file.Files.createSymbolicLink(project.root.toPath().resolve("leak.html"), outside)
+        assertEquals("Could not open leak.html: it leads outside this project.", click("leak.html"))
+    }
+
+    @Test fun anAddressTheIdeCannotFollowOpensNothing() {
+        assertEquals("Nothing opened: the page points to a file this project cannot open.", click("../x.html"))
+    }
+
+    @Test fun aLoadedPageSaysWhatToDoNow() {
+        assertEquals("Ready. Click an element on the page to open its code.", status("""{"v":1,"type":"hello"}"""))
+    }
+
+    @Test fun anElementWithoutSourceIsNamed() {
         assertEquals(
-            "Could not open gone.css: the file is not in this project. Reload the page and try again.",
-            PageStatus.opened("gone.css", navigate("gone.css")),
+            "Nothing to open: p.note is not written in your files.",
+            status("""{"v":1,"type":"unmappable","tag":"p","label":"p.note"}"""),
         )
+        assertEquals("Nothing to open: <canvas> is not written in your files.", status("""{"v":1,"type":"unmappable","tag":"canvas"}"""))
+    }
+
+    @Test fun anUntrustedPageOpensNothing() {
+        assertEquals(
+            "Nothing opened: this page is not trusted. Use \"Trust this origin\" to allow it.",
+            status("""{"v":1,"type":"hello"}""", trusted = false),
+        )
+    }
+
+    @Test fun anOutdatedPageIsReloaded() {
+        val expected = "Nothing opened: the page and the plugin do not match. Reload the page."
+        assertEquals(expected, status("""{"v":2,"type":"hello"}"""))
+        assertEquals(expected, status("""{"v":1,"type":"eval"}"""))
+        assertEquals(expected, status("""{"v":1,"type":"hello","more":1}"""))
+    }
+
+    @Test fun anUnreadableClickIsToldAsSuch() {
+        val expected = "Nothing opened: the click could not be read. Reload the page and try again."
+        assertEquals(expected, status(null))
+        assertEquals(expected, status("x".repeat(5000)))
+        assertEquals(expected, status("""{"v":1,"type":"navigate","path":"a.html","offset":-1}"""))
+    }
+
+    @Test fun noStatusShowsACodeOrAClassName() {
+        val outcomes = ErrorCode.entries.flatMap { listOf(PageOutcome.Refused(it), PageOutcome.NotOpened("a.html", it)) }
+        for (text in outcomes.map(PageStatus::of)) {
+            for (word in ErrorCode.entries.map { it.wire }.filter { '_' in it } + listOf("Error", "Navigate", "Hello", "Unmappable")) {
+                assertTrue("$word in: $text", !text.contains(word))
+            }
+        }
     }
 
     @Test fun aHighlightIsOnlySuccessfulWhenThePageFramedSomething() {

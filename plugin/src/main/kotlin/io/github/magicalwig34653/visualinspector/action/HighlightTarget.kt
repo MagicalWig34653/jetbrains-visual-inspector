@@ -40,7 +40,7 @@ object HighlightMessages {
     fun notInPage(rel: String) =
         "The page in the preview has no elements from $rel. Open a page that shows this file. Vue needs the " +
             "development server; PHP needs Tools > Copy PHP Server Command for Visual Inspector."
-    fun untrusted() = "The page in the preview is not trusted yet. Use \"Trust this origin\" in the preview."
+    fun untrusted() = "The page in the preview is not trusted yet. Use the \"Trust …\" link above the page."
     fun notServed(rel: String, shown: String?) =
         "The preview is " + (if (shown == null) "not showing a page served by the IDE" else "showing $shown") +
             ", not $rel. Use \"Open Current HTML File in Visual Inspector\"."

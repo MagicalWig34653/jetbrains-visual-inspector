@@ -10,6 +10,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class PageStatusTest {
+    @Test fun anUntrustedServerIsNamedShortInTheStatusLine() {
+        assertEquals("Inspector is off for localhost:8765.", PageStatus.inspectorOff("http://localhost:8765"))
+    }
+
     @get:Rule val project = TemporaryFolder()
 
     private fun navigate(path: String): String =

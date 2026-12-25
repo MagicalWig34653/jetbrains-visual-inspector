@@ -92,7 +92,8 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private val media = MediaSupport(project, this, browser, ::isMainFrameTrusted, ::textOf) { openStyle(it.path, it.offset) }
     private val styleList = StyleListPanel(this, ::documentOf) { entry -> openStyle(entry.path!!, entry.offset) }
     private val status = JBLabel("Waiting for a preview page")
-    private val trustButton = JButton("Trust this origin").apply { isVisible = false; addActionListener { onTrustButton() } }
+    private val trustBanner = TrustBanner(::trustPage)
+    private val revokeButton = JButton("Revoke trust").apply { isVisible = false; addActionListener { revokeTrust() } }
     private val trustedOrigins = project.service<TrustedOriginsService>()
     /** Normalized origin of the main frame after the last load (null: none or not allowed). */
     @Volatile private var currentOrigin: String? = null
@@ -278,7 +279,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 if (!isTrusted(origin)) {
                     loadedRelativePath = null
                     updateTrustUi()
-                    setStatus("Inspector is off: $origin is not trusted. Use \"Trust this origin\" to enable it.")
+                    setStatus(PageStatus.inspectorOff(origin))
                     return
                 }
                 loadedRelativePath = if (origin == previewOrigin) relativePathOf(frame.url) else null
@@ -320,7 +321,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         val builtIn = JButton("Built-in server").apply { addActionListener { loadBuiltInServer() } }
         val south = JPanel(BorderLayout()).apply {
             add(status, BorderLayout.CENTER)
-            add(trustButton, BorderLayout.EAST)
+            add(revokeButton, BorderLayout.EAST)
         }
         val bar = PreviewToolbar(
             address,
@@ -329,6 +330,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         val north = JPanel(BorderLayout()).apply {
             add(bar, BorderLayout.NORTH)
             add(relatedBar, BorderLayout.CENTER)
+            add(trustBanner.component, BorderLayout.SOUTH) // directly over the page
         }
         component.add(north, BorderLayout.NORTH)
         val split = OnePixelSplitter(true, 0.65f).apply {
@@ -548,13 +550,15 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
      */
     private fun isMainFrameTrusted(): Boolean = !disposed && isTrusted(TrustedOrigins.originOf(browser.cefBrowser.url))
 
-    private fun onTrustButton() {
+    private fun revokeTrust() {
         val origin = currentOrigin ?: return
-        if (isTrusted(origin) && origin != previewOrigin?.let(TrustedOrigins::originOf)) {
-            trustedOrigins.revoke(origin)
-            browser.cefBrowser.reload()
-            return
-        }
+        if (!isTrusted(origin) || origin == previewOrigin?.let(TrustedOrigins::originOf)) return
+        trustedOrigins.revoke(origin)
+        browser.cefBrowser.reload()
+    }
+
+    private fun trustPage() {
+        val origin = currentOrigin ?: return
         if (isTrusted(origin)) return
         val ok = Messages.showDialog(
             project,
@@ -571,9 +575,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             if (disposed) return@invokeLater
             val origin = currentOrigin
             val builtIn = origin != null && origin == previewOrigin?.let(TrustedOrigins::originOf)
-            trustButton.isVisible = origin != null && !builtIn
-            trustButton.text = if (origin != null && isTrusted(origin)) "Revoke trust" else "Trust this origin"
-            trustButton.toolTipText = origin
+            val trusted = origin != null && isTrusted(origin)
+            trustBanner.show(origin.takeUnless { trusted })
+            revokeButton.isVisible = trusted && !builtIn
+            revokeButton.toolTipText = origin
         }
     }
 

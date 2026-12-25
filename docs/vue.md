@@ -5,7 +5,7 @@ Works with Vue 3 on the Vite development server. Nothing has to be installed in 
 1. Start your dev server yourself (`npm run dev`). The plugin never starts servers.
 2. In the IDE run Tools > "Open Local Server Page in Visual Inspector" and enter the address, e.g.
    `http://localhost:5173/`.
-3. Press "Trust this origin" and confirm once.
+3. Click "Trust localhost:…" above the page and confirm once.
 4. Hover an element to see its component; click to open the component's `.vue` file.
 5. With the caret in a `.vue` file, "Highlight in Visual Inspector Preview" frames every instance of that
    component; "Next Instance" steps through them. A component with several root elements (also a

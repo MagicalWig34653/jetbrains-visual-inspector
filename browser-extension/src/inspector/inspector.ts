@@ -73,6 +73,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   root.append(hoverBox, tip);
   shadow.append(style, root);
   const hlBoxes: { box: HTMLElement; el: Element }[] = [];
+  let framed = false; // the last report said there is something to see
   /** Element chosen with the keyboard; the pointer takes over again as soon as it moves. */
   let cursor: Element | null = null;
   /** Element under the hover frame, so the frame can follow it. */
@@ -175,7 +176,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   function onKey(event: KeyboardEvent): void {
     if (!event.isTrusted) return;
     if (event.key === "Escape") {
-      clearHighlights();
+      removeHighlights();
       if (cursor) leaveCursor();
       return;
     }
@@ -243,6 +244,12 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
     hlBoxes.length = 0;
   }
 
+  /** Removal on request (Escape or the IDE). The host hears -1, only if something was to be seen. */
+  function removeHighlights(): void {
+    clearHighlights();
+    if (framed) report(-1);
+  }
+
   function highlight(location: Location, index?: number): void {
     clearHighlights();
     const found = groupInstances(instancesOf(allMapped() as Iterable<Element>, location, adapters), adapters);
@@ -273,6 +280,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   }
 
   function report(count: number): void {
+    framed = count > 0;
     try {
       transport.highlighted?.(count);
     } catch {
@@ -305,7 +313,7 @@ export function startInspector(transport: Transport, adapters: readonly Framewor
   function receive(raw: string): void {
     if (disposed) return;
     const action = interpretIdeMessage(raw);
-    if (action.kind === "clear") clearHighlights();
+    if (action.kind === "clear") removeHighlights();
     else if (action.kind === "highlight") highlight(action.location, action.index);
   }
 

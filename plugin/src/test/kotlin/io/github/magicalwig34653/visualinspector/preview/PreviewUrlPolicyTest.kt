@@ -35,4 +35,14 @@ class PreviewUrlPolicyTest {
             assertEquals(u, PreviewUrlPolicy.completed(u))
         }
     }
+
+    @Test fun aRejectedAddressNamesItsRealReason() {
+        assertTrue(PreviewUrlPolicy.rejection("").startsWith("Type an address"))
+        for (u in listOf("https://localhost:5173/", "https://127.0.0.1")) {
+            assertTrue(u, PreviewUrlPolicy.rejection(u).contains("not https://"))
+        }
+        for (u in listOf("https://example.com", "http://example.com", "example.com")) {
+            assertTrue(u, PreviewUrlPolicy.rejection(u).startsWith("Only http://localhost and http://127.0.0.1"))
+        }
+    }
 }

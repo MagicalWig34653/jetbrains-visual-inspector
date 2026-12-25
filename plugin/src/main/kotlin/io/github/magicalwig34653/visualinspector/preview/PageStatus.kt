@@ -33,6 +33,8 @@ object PageStatus {
         else -> "Highlighted $label in $count places"
     }
 
+    fun answered(label: String?, count: Int): String? = null
+
     /** Why nothing can reach the page right now, in the user's words; null when it can. */
     fun problem(loadFailure: String?, url: String?, trusted: Boolean, hasInspector: Boolean, ready: Boolean): String? =
         loadFailure ?: when {

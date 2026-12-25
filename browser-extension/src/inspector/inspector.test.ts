@@ -730,3 +730,18 @@ test("scrolling moves the hover frame along and never pulls the page back to the
   assert.equal(hoverBox().style.display, "block");
   assert.equal(hoverBox().style.top, "107px");
 });
+
+test("removing frames tells the host, by Escape or by the IDE, and only when something was framed", () => {
+  const counts: number[] = [];
+  const el = body.child("li", "a.html:9");
+  inspector = startInspector({ ...h.transport, highlighted: (n: number) => void counts.push(n) } as Transport);
+  inspector.receive('{"v":1,"type":"clear"}');
+  dispatch("keydown", event(el, { key: "Escape" }));
+  assert.deepEqual(counts, [], "nothing was framed");
+  show(9);
+  dispatch("keydown", event(el, { key: "Escape" }));
+  dispatch("keydown", event(el, { key: "Escape" }));
+  show(9);
+  inspector.receive('{"v":1,"type":"clear"}');
+  assert.deepEqual(counts, [1, -1, 1, -1]);
+});

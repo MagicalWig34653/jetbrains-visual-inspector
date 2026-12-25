@@ -1,6 +1,7 @@
 package io.github.magicalwig34653.visualinspector.preview
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PreviewAddressTest {
@@ -17,5 +18,17 @@ class PreviewAddressTest {
     @Test fun anythingTypedIsLoadedAsTyped() {
         assertEquals("http://localhost:8000/a.php?x=1", PreviewAddress.target("localhost:8000/a.php?x=1", generated))
         assertEquals("http://127.0.0.1:63342/shop/", PreviewAddress.target("http://127.0.0.1:63342/shop/", null))
+    }
+
+    @Test fun thePlaceholderIsReadableInLightAndDark() {
+        fun luminance(c: java.awt.Color) = listOf(c.red to 0.2126, c.green to 0.7152, c.blue to 0.0722).sumOf { (v, weight) ->
+            val x = v / 255.0
+            weight * if (x <= 0.04045) x / 12.92 else Math.pow((x + 0.055) / 1.055, 2.4)
+        }
+        fun contrast(a: java.awt.Color, b: java.awt.Color) =
+            listOf(luminance(a), luminance(b)).sorted().let { (low, high) -> (high + 0.05) / (low + 0.05) }
+        // The lightest dark and the plain light background of the text field.
+        assertTrue(contrast(PreviewAddress.PLACEHOLDER_LIGHT, java.awt.Color.WHITE) >= 4.5)
+        assertTrue(contrast(PreviewAddress.PLACEHOLDER_DARK, java.awt.Color(0x2B2D30)) >= 4.5)
     }
 }

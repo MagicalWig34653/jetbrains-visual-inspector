@@ -21,6 +21,8 @@ object PreviewUrlPolicy {
     /** What a user typed, with the scheme added when they left it out of a loopback address. */
     fun completed(typed: String): String = typed.trim().let { if (schemeless.matches(it)) "http://$it" else it }
 
+    fun rejection(url: String): String = ""
+
     /** Navigation inside the browser: the targets above plus the initial blank page. */
     fun isAllowedNavigation(url: String?): Boolean = url == BLANK || isAllowedTarget(url)
 }

@@ -23,7 +23,8 @@ checked by hand in WebStorm or PhpStorm, nor with VoiceOver.
 
 Acceptance findings (PR 23): the include comment broke a JSON answer without `Content-Type`; it is now added only to
 output starting with `<` (`check.sh` with `fragment.php`, seen failing before). The "Files:" caption uses the media
-bar's caption grey; measured in the new pictures 4.5:1 light and 6.2:1 dark.
+bar's caption grey; measured in the new pictures 4.5:1 light and 6.2:1 dark. Second round: pages using `ob_gzhandler` lost the comment;
+they now get it inside their own buffer (`check.sh` with `compressed.php`, seen failing before).
 
 ## Fensterbreiten und Media-Query-Leiste (2026-12-25, PR #21)
 

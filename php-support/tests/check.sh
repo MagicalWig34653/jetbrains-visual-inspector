@@ -69,7 +69,18 @@ echo "2. enabled, opcache off";         DEV=1 start on  && {
     fetch "$page" "$WORK/$page"
     tail -n 1 "$WORK/$page" | grep -q '^<!--vi-includes \[.*"partials/menu\.php".*\]-->$' ||
       fail "$page: the last line does not name partials/menu.php"
-  done; }
+  done
+  # With and without a browser that accepts gzip: named exactly once, and compressed JSON stays valid.
+  for accept in gzip identity; do
+    curl -fs --compressed -H "Accept-Encoding: $accept" "$URL/compressed.php" -o "$WORK/compressed.html" ||
+      fail "fetch compressed.php"
+    [[ "$(grep -c 'vi-includes' "$WORK/compressed.html")" == 1 ]] &&
+      tail -n 1 "$WORK/compressed.html" | grep -q '^<!--vi-includes \[.*"partials/settings\.php".*\]-->$' ||
+      fail "compressed.php ($accept): the includes are not named once at the end"
+  done
+  curl -fs --compressed "$URL/fragment.php?gz=1" -o "$WORK/fragment-gz.json"
+  node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$WORK/fragment-gz.json" 2>/dev/null ||
+    fail "fragment.php?gz=1: compressed JSON is no longer valid"; }
 echo "3. enabled, opcache.enable_cli=1"; DEV=1 start oc -d opcache.enable_cli=1 -d opcache.validate_timestamps=1 && {
   fetch index.php "$WORK/oc1.html"; fetch index.php "$WORK/oc2.html"; fetch status.php "$WORK/status.json"
   echo "  opcache status: $(cat "$WORK/status.json")"

@@ -10,23 +10,15 @@ import javax.swing.JTextField
 class PreviewToolbarTest {
     private val address = JTextField()
     private val actions = JPanel().apply { preferredSize = Dimension(280, 30) }
-    private val bar = PreviewToolbar(address, actions)
+    private val bar = previewToolbar(address, actions)
 
-    private fun layOut(width: Int) {
-        bar.setSize(width, 100)
-        bar.doLayout()
-    }
-
-    @Test fun inANarrowWindowTheButtonsGoBelowAndTheAddressKeepsTheFullWidth() {
-        layOut(320)
-        assertEquals(320, address.width)
-        assertTrue(actions.y >= address.y + address.height)
-    }
-
-    @Test fun inAWideWindowEverythingIsOneRow() {
-        layOut(320)
-        layOut(700)
-        assertEquals(420, address.width)
-        assertEquals(420, actions.x)
+    /** The default tool window is too narrow to read an address next to the buttons. */
+    @Test fun theAddressHasItsOwnRowAtEveryWidth() {
+        for (width in listOf(320, 560, 1200)) {
+            bar.setSize(width, 100)
+            bar.doLayout()
+            assertEquals(width, address.width)
+            assertTrue(actions.y >= address.y + address.height)
+        }
     }
 }

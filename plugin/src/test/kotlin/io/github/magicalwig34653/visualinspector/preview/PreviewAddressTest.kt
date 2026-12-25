@@ -20,6 +20,41 @@ class PreviewAddressTest {
         assertEquals("http://127.0.0.1:63342/shop/", PreviewAddress.target("http://127.0.0.1:63342/shop/", null))
     }
 
+    private val field = javax.swing.JTextField()
+    private var focused = false
+    private val follower = AddressFollower(field) { focused }
+
+    @Test fun theAddressFollowsThePage() {
+        follower.show("http://localhost:8000/shop.php")
+        follower.follow("http://localhost:8000/cart.php?item=3#top", builtIn = false)
+        assertEquals("http://localhost:8000/cart.php?item=3#top", field.text)
+    }
+
+    @Test fun aFollowedPageOfTheBuiltInServerKeepsItsFullUrlForGo() {
+        assertEquals(generated, follower.follow(generated, builtIn = true))
+        assertEquals("http://127.0.0.1:63342/shop/index.html", field.text)
+    }
+
+    @Test fun errorAndBlankPagesLeaveTheAddressAlone() {
+        follower.show("http://localhost:8765/")
+        for (u in listOf(null, "about:blank", "chrome-error://chromewebdata/", "http://example.com/")) {
+            follower.follow(u, builtIn = false)
+            assertEquals("http://localhost:8765/", field.text)
+        }
+    }
+
+    @Test fun aPageNeverOverwritesWhatTheUserIsTyping() {
+        follower.show("http://localhost:8000/a.php")
+        focused = true
+        field.text = "localhost:9"
+        follower.follow("http://localhost:8000/a.php#tab", builtIn = false)
+        assertEquals("localhost:9", field.text)
+        // Once it was loaded, the page may move on again although the cursor is still there.
+        follower.accept()
+        follower.follow("http://localhost:9000/", builtIn = false)
+        assertEquals("http://localhost:9000/", field.text)
+    }
+
     @Test fun thePlaceholderIsReadableInLightAndDark() {
         fun luminance(c: java.awt.Color) = listOf(c.red to 0.2126, c.green to 0.7152, c.blue to 0.0722).sumOf { (v, weight) ->
             val x = v / 255.0

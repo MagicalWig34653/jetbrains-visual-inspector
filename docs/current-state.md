@@ -21,6 +21,14 @@ Run with real clicks in IntelliJ IDEA 2026.2.3 (stand-in, under Xvfb on GitHub, 
 `shop.php` listed `shop.php`, `menu.php`, `shop.css`, `base.css`, `shop.js`, and each click opened its file. Not
 checked by hand in WebStorm or PhpStorm, nor with VoiceOver.
 
+## Fensterbreiten und Media-Query-Leiste (2026-12-25, PR #21)
+
+Vorschau mit Vorgaben (Phone 390, Tablet 768, Desktop 1280, Full width) und je `@media`-Breitengrenze einem
+Balken; Klick stellt die Breite ein, der Link daneben öffnet die Regel. Code: `plugin/.../media/`,
+`browser-extension/src/inspector/media.ts`. Belege und Grenzen: `docs/research/media-bar/`.
+Lokal geprüft: `npm test -w browser-extension` 283 und `test:e2e` 30 bestanden, Lauf in PhpStorm 2026.3.2.
+Die Kotlin-Tests laufen nur in der CI des PR. Nicht geprüft: WebStorm, sichtbare IDE, PHP-Seite in der IDE.
+
 ## Acceptance findings of the HIG fixes (2026-12-25, PR 20)
 
 A rejected address shows its reason at the field, "Highlight removed" follows the page's answer (Escape too), the

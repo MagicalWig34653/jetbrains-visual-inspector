@@ -14,6 +14,7 @@ const files = [
   "inspector/styles.ts",
   "inspector/inspector.ts",
   "../../framework-adapters/vue/src/vue-adapter.ts",
+  "inspector/media.ts",
 ];
 
 export function buildInspector() {
@@ -26,7 +27,8 @@ export function buildInspector() {
   });
   // The host passes the project roots; adapters turn absolute component paths into project-relative ones.
   const start =
-    "window.startInspector = (transport, projectRoots = []) => startInspector(transport, [createVueAdapter(projectRoots)]);";
+    "window.startInspector = (transport, projectRoots = []) => startInspector(transport, [createVueAdapter(projectRoots)]);\n" +
+    "window.startInspector.mediaSheets = () => mediaReport(document);";
   return `(function () {\n"use strict";\n${parts.join("\n")}\n${start}\n})();\n`;
 }
 

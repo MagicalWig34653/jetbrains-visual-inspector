@@ -34,3 +34,7 @@ Vor neuer Arbeit lesen. Ausführlich: `docs/decisions/`. Neue Einträge: Datum, 
 - 2026-12-24: H-6 (Vertrauen sichtbar oben statt unten rechts) ist nicht gebaut; Lino bekommt zuerst das Bild. Grund: deutlich sichtbare Änderung.
 - 2026-12-25: Leiste „verwandte Dateien“ (Karte 7099F757): Reihenfolge Seite, Includes, Stylesheets, eigene Skripte; nur vorhandene Dateien im Projekt, ohne `vendor/` und `node_modules/`; die Leiste ist leer unsichtbar. Grund: nur eigene Dateien, nichts Geratenes.
 - 2026-12-25: Das PHP-Skript hängt an Seiten mit markiertem HTML einen Kommentar mit den eingebundenen Dateien an. Grund: Includes ohne Markup (Einstellungen, Funktionen) sieht die Seite sonst nicht; JSON und andere Antworten bleiben unberührt.
+- 2026-12-25: Media-Query-Leiste (Karte C80E1D60): Die Seite meldet nur ihre Stylesheets, die `@media`-Regeln liest die IDE aus den Projektdateien. Grund: Jede Regel hat so eine Zeile zum Öffnen, und die Balken folgen ungespeicherten Änderungen.
+- 2026-12-25: Ist die gewählte Breite größer als das Werkzeugfenster, zoomt die Vorschau heraus, statt seitlich zu scrollen. Grund: Die Seite sieht wirklich 1280 px, das Fenster bleibt, wie es ist.
+- 2026-12-25: Zweiter Weg zur Regel ist der Link „datei.css:Zeile“ neben dem Balken, kein Rechtsklick-Menü. Grund: sichtbar und mit der Tastatur erreichbar.
+- 2026-12-25: Nur Breitengrenzen (`min-width`, `max-width`, `width <`), keine Höhen, kein `print`, keine verneinten Abfragen. Grund: Nur sie lassen sich über die Fensterbreite einstellen.

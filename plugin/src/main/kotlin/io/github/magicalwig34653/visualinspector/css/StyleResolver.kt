@@ -126,6 +126,12 @@ class StyleResolver(private val base: Path, private val projectName: String, pri
         return listOfNotNull(inline) + report.rules.map { resolve(report, it) }
     }
 
+    /** The project file behind a stylesheet address, for callers without a click on an element. */
+    fun fileOfStylesheet(docroot: String?, sources: List<String>, href: String): String? = stylesheet(
+        StylesReport("", docroot, sources, null, false, emptyList(), RuleState(emptySet(), emptySet()), emptyMap(), emptyMap()),
+        href,
+    )
+
     private fun resolve(report: StylesReport, rule: RuleRef): StyleEntry {
         val title = rule.selector.joinToString(" ") + (rule.media?.let { "  @media $it" } ?: "")
         val src = rule.src

@@ -22,6 +22,7 @@ import io.github.magicalwig34653.visualinspector.css.PreviewSync
 import io.github.magicalwig34653.visualinspector.css.StyleListPanel
 import io.github.magicalwig34653.visualinspector.css.StyleResolver
 import io.github.magicalwig34653.visualinspector.css.StylesReport
+import io.github.magicalwig34653.visualinspector.media.MediaSupport
 import java.nio.file.Path
 import com.intellij.openapi.ui.ComponentValidator
 import com.intellij.openapi.ui.Messages
@@ -88,6 +89,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     /** What the running highlight is called in its result. */
     @Volatile private var highlightLabel: String? = null
     private val loader = PageLoader(browser::loadURL) { browser.cefBrowser.loadURL(it) }
+    private val media = MediaSupport(project, this, browser, ::isMainFrameTrusted, ::textOf) { openStyle(it.path, it.offset) }
     private val styleList = StyleListPanel(this, ::documentOf) { entry -> openStyle(entry.path!!, entry.offset) }
     private val status = JBLabel("Waiting for a preview page")
     private val trustButton = JButton("Trust this origin").apply { isVisible = false; addActionListener { onTrustButton() } }
@@ -227,7 +229,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             ): Boolean {
                 val allowed = PreviewUrlPolicy.isAllowedNavigation(request?.url)
                 // The failure stays: the browser also navigates to show its own error page for the same address.
-                if (allowed && frame?.isMain == true) pageReady = false
+                if (allowed && frame?.isMain == true) {
+                    pageReady = false
+                    media.clear()
+                }
                 return !allowed // true cancels
             }
         }, browser.cefBrowser)
@@ -298,6 +303,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                     frame.url, 0,
                 )
                 pageReady = true
+                media.pageLoaded()
                 SwingUtilities.invokeLater { if (!disposed) host.clearWarning() }
                 SwingUtilities.invokeLater { if (!disposed) sync.pageLoaded() }
             }
@@ -326,7 +332,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         component.add(north, BorderLayout.NORTH)
         val split = OnePixelSplitter(true, 0.65f).apply {
             firstComponent = pageCards.apply {
-                add(browser.component, BROWSER_CARD)
+                add(media.component, BROWSER_CARD)
                 add(failurePane, FAILURE_CARD)
             }
             showMessage(PageStatus.NO_PAGE_TITLE, PageStatus.NO_PAGE_STEPS)

@@ -55,11 +55,7 @@ class RelatedFilesBar(private val open: (String) -> Unit) : JPanel(BorderLayout(
             } else {
                 file.substringBeforeLast('/').substringAfterLast('/') + "/" + name
             }
-            list.add(ActionLink(text) { open(file) }.apply {
-                toolTipText = file
-                // At least 20 pt high, the smallest click target on a Mac.
-                border = JBUI.Borders.empty(2, 0)
-            })
+            list.add(FileLink(text) { open(file) }.apply { toolTipText = file })
         }
         isVisible = files.isNotEmpty()
         revalidate()
@@ -68,7 +64,15 @@ class RelatedFilesBar(private val open: (String) -> Unit) : JPanel(BorderLayout(
 
     fun links(): List<ActionLink> = list.components.filterIsInstance<ActionLink>()
 
+    /** A link's own size ignores borders, so the height is raised here. */
+    private class FileLink(text: String, open: () -> Unit) : ActionLink(text, { open() }) {
+        override fun getPreferredSize(): Dimension =
+            super.getPreferredSize().apply { height = maxOf(height, JBUI.scale(MIN_TARGET)) }
+    }
+
     private companion object {
+        /** The smallest click target on a Mac, in points. */
+        const val MIN_TARGET = 20
         const val MAX_ROWS = 3
         const val GAP = 2
     }

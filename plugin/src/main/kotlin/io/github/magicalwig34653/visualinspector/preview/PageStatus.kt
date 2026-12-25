@@ -13,9 +13,12 @@ object PageStatus {
 
     const val NOTHING_LOADED = "The preview has not loaded a page yet. Enter its address and press Go."
     const val NO_PAGE_TITLE = "No page loaded yet"
-    const val NO_PAGE_STEPS = "HTML: right-click the file, then Visual Inspector > Open Current HTML File in Visual Inspector.\n" +
-        "PHP or a dev server: type its address above, then press Go.\n" +
-        "For PHP: Tools > Copy PHP Server Command for Visual Inspector."
+    const val NO_PAGE_STEPS = "HTML: open the file, right-click in its text, then Visual Inspector > " +
+        "Open Current HTML File in Visual Inspector.\n" +
+        "PHP: Tools > Copy PHP Server Command for Visual Inspector and run it in a terminal. " +
+        "Then type the page address above and press Go.\n" +
+        "Dev server: type its address above and press Go.\n" +
+        "Keyboard in the preview: Alt+arrow keys choose an element, Enter opens it."
     const val STILL_LOADING = "The page is still loading. Try again in a moment."
 
     /** Status after a `navigate` for [path], judged by the handler's [reply]. */
@@ -33,7 +36,15 @@ object PageStatus {
         else -> "Highlighted $label in $count places"
     }
 
-    fun answered(label: String?, count: Int): String? = null
+    /** Status for what the page reported about its frames; null when there is nothing to say. */
+    fun answered(label: String?, count: Int): String? = when {
+        count == REMOVED -> "Highlight removed"
+        count >= 0 && label != null -> highlighted(label, count)
+        else -> null
+    }
+
+    /** The page's answer after frames were taken off it (Escape or "Remove Highlight"). */
+    private const val REMOVED = -1
 
     /** Why nothing can reach the page right now, in the user's words; null when it can. */
     fun problem(loadFailure: String?, url: String?, trusted: Boolean, hasInspector: Boolean, ready: Boolean): String? =

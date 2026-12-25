@@ -9,6 +9,10 @@
 - Before the first page the preview says what to do.
 - `localhost:8000/page.php` works without typing `http://`.
 - Pages the plugin opens itself show a short address, and the trust dialog preselects "Cancel".
+- A rejected address names its reason at the address field (empty, `https`, or not this computer).
+- "Highlight removed" appears only when frames were removed, after Escape too.
+- The start text names the right place for HTML files and the keys for choosing elements.
+- The example address in the empty field is easier to read.
 
 ## 0.1.0 (2026-12-24)
 

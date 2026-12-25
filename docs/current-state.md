@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-25 (related files bar); before that 2026-12-24 (release 0.1.0); before that 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
+Last updated: 2026-12-25 (one way to open a built-in server page); before that 2026-12-25 (related files bar); before that 2026-12-24 (release 0.1.0); before that 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
@@ -8,6 +8,13 @@ Phase: 0 and 1 finished. Phase 2 (MVP for static HTML) is functionally done and 
 tests; only the exit criterion's remaining manual/real-engine checks and PhpStorm are open (see
 "Phase 2 status" below). The owner's product decisions are in ADR 0008 and 0009 (raw answers:
 `docs/research/owner-answers.json`).
+
+## One way to open a built-in server page (2026-12-25, card 24EAB654)
+
+`PreviewPanel.openFromBuiltInServer` serves both "Open in Inspector" (a file) and the "Built-in server" button
+(project root); the second copy, the local copy of `TrustedOrigins.originOf` and an unused variable are gone.
+No behaviour change intended. Tests: the existing origin and server tests in CI; run in a test IDE with pictures:
+`docs/research/built-in-server/`.
 
 ## Related files bar (2026-12-25, card 7099F757, PR 19)
 

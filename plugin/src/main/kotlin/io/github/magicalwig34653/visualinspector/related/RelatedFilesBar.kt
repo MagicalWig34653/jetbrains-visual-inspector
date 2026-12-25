@@ -17,10 +17,12 @@ import javax.swing.Scrollable
 /** One link per file behind the previewed page; hidden while there is none. */
 class RelatedFilesBar(private val open: (String) -> Unit) : JPanel(BorderLayout()) {
     /** Wraps the links to the width of the bar; a long list scrolls instead of pushing the preview away. */
-    private val list = object : JPanel(WrapLayout(FlowLayout.LEFT, JBUI.scale(8), JBUI.scale(2))), Scrollable {
+    private val list = object : JPanel(WrapLayout(FlowLayout.LEFT, JBUI.scale(8), JBUI.scale(GAP))), Scrollable {
+        /** Whole rows only: a half row looks like a broken list. */
+        private fun rowHeight() = (components.maxOfOrNull { it.preferredSize.height } ?: 0) + JBUI.scale(GAP)
         override fun getPreferredScrollableViewportSize(): Dimension =
-            preferredSize.let { Dimension(it.width, minOf(it.height, JBUI.scale(MAX_HEIGHT))) }
-        override fun getScrollableUnitIncrement(visible: Rectangle, orientation: Int, direction: Int) = JBUI.scale(16)
+            preferredSize.let { Dimension(it.width, minOf(it.height, MAX_ROWS * rowHeight() + JBUI.scale(GAP))) }
+        override fun getScrollableUnitIncrement(visible: Rectangle, orientation: Int, direction: Int) = rowHeight()
         override fun getScrollableBlockIncrement(visible: Rectangle, orientation: Int, direction: Int) = visible.height
         override fun getScrollableTracksViewportWidth() = true
         override fun getScrollableTracksViewportHeight() = false
@@ -63,6 +65,7 @@ class RelatedFilesBar(private val open: (String) -> Unit) : JPanel(BorderLayout(
     fun links(): List<ActionLink> = list.components.filterIsInstance<ActionLink>()
 
     private companion object {
-        const val MAX_HEIGHT = 72
+        const val MAX_ROWS = 3
+        const val GAP = 2
     }
 }

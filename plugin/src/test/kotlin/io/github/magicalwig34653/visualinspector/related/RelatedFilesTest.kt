@@ -3,6 +3,7 @@ package io.github.magicalwig34653.visualinspector.related
 import com.intellij.ui.components.ActionLink
 import java.nio.file.Files
 import java.nio.file.Path
+import javax.swing.Scrollable
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,5 +77,16 @@ class RelatedFilesTest {
         bar.show(emptyList())
         assertFalse(bar.isVisible)
         assertTrue(bar.links().isEmpty())
+    }
+
+    @Test fun aLongListShowsWholeRowsOnly() {
+        val bar = RelatedFilesBar {}
+        bar.show(List(40) { "blocks/block-$it.php" })
+        val list = bar.links()[0].parent
+        list.setSize(300, 10_000)
+        list.doLayout()
+        val height = (list as Scrollable).preferredScrollableViewportSize.height
+        assertTrue(height < list.preferredSize.height)
+        assertTrue(bar.links().none { it.y < height && it.y + it.height > height })
     }
 }

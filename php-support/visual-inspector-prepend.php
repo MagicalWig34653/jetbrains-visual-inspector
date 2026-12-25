@@ -342,21 +342,37 @@ final class Stream
     // even without a Content-Type, and not where a fixed length or another content type says otherwise.
     // A buffer instead of a shutdown function: it sees the first byte and runs after the page's own buffers.
     // Chunk size 1 passes everything on at once.
+    $named = false;
+    $comment = static function (): string {
+        if (!Stream::$markup || ($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD') {
+            return '';
+        }
+        foreach (headers_list() as $header) {
+            if (preg_match('~^content-length:|^content-type:(?!\s*text/html)~i', $header) === 1) {
+                return '';
+            }
+        }
+        $list = json_encode(array_keys(Stream::$included), \JSON_HEX_TAG | \JSON_UNESCAPED_SLASHES);
+        return $list === false ? '' : "\n<!--vi-includes $list-->";
+    };
+    $isMarkup = static fn (string $start): bool => str_starts_with(ltrim($start, " \t\r\n\xEF\xBB\xBF"), '<');
     $first = '';
-    ob_start(static function (string $chunk, int $phase) use (&$first): string {
+    ob_start(static function (string $chunk, int $phase) use (&$first, &$named, $comment, $isMarkup): string {
         if ($first === '') {
             $first = substr(ltrim($chunk, " \t\r\n\xEF\xBB\xBF"), 0, 1);
         }
         if (($phase & \PHP_OUTPUT_HANDLER_FINAL) === 0 || ($phase & \PHP_OUTPUT_HANDLER_CLEAN) !== 0
-            || $first !== '<' || !Stream::$markup || ($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD') {
+            || $named || !$isMarkup($first)) {
             return $chunk;
         }
-        foreach (headers_list() as $header) {
-            if (preg_match('~^content-length:|^content-type:(?!\s*text/html)~i', $header) === 1) {
-                return $chunk;
-            }
-        }
-        $list = json_encode(array_keys(Stream::$included), \JSON_HEX_TAG | \JSON_UNESCAPED_SLASHES);
-        return $list === false ? $chunk : "$chunk\n<!--vi-includes $list-->";
+        return $chunk . $comment();
     }, 1);
+    // A page that compresses itself hands the buffer above gzip bytes, to which nothing can be appended. Its
+    // text is still readable in its own buffer when the script ends, so the comment goes in there.
+    register_shutdown_function(static function () use (&$named, $comment, $isMarkup): void {
+        if (in_array('ob_gzhandler', ob_list_handlers(), true) && $isMarkup((string) ob_get_contents())) {
+            echo $comment();
+            $named = true;
+        }
+    });
 })();

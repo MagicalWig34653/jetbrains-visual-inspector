@@ -76,7 +76,9 @@ appear too, the script appends `<!--vi-includes [...]-->` with the project-relat
 it marked at least one tag and whose output starts with `<`, unless a `Content-Type` other than HTML or a
 `Content-Length` header is set. JSON and plain text stay untouched, with or without a `Content-Type`. The
 script adds one output buffer for this, which passes output on at once; a page that discards all buffers
-(`ob_end_clean()` in a loop) gets no comment.
+(`ob_end_clean()` in a loop) gets no comment. With `ob_start('ob_gzhandler')` the comment is added inside the
+page's buffer before compression. A page that compresses in another way (its own `gzencode` callback) gets no
+comment.
 
 ## Limits (ADR 0004, 0011)
 

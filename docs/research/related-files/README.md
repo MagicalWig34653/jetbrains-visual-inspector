@@ -10,3 +10,6 @@ nie zusammengeführt wird.
 | `2-click-base-css.png` | Klick auf `base.css` hat die Datei links im Editor geöffnet |
 | `3-click-menu-php.png` | Dasselbe für die eingebundene `menu.php` |
 | `4-no-page-dark.png` | Ohne Seite gibt es keine Leiste |
+| `5-narrow-dark.png` | Schmales Fenster: die Leiste bricht um; nach Tippen in `shop.css` steht sie unverändert |
+| `6-many-narrow-light.png` | 28 Dateien: drei ganze Zeilen, der Rest wird gescrollt |
+| `7-server-stopped-light.png` | Server aus: keine Leiste, nur die Meldung |

@@ -317,7 +317,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         val go = JButton("Go").apply { addActionListener { loadTyped() } }
         address.addActionListener { loadTyped() }
         inspectToggle.addActionListener { setInspectMode(inspectToggle.isSelected) }
-        val builtIn = JButton("Built-in server").apply { addActionListener { loadBuiltInServer() } }
+        val builtIn = JButton("Built-in server").apply { addActionListener { openFromBuiltInServer(null) } }
         val south = JPanel(BorderLayout()).apply {
             add(status, BorderLayout.CENTER)
             add(trustButton, BorderLayout.EAST)
@@ -352,7 +352,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     private fun openGenerated(url: String) {
         generatedUrl = url
         address.text = PreviewAddress.shown(url)
-        previewOrigin = originOfRaw(url)
+        previewOrigin = TrustedOrigins.originOf(url)
         load(url)
     }
 
@@ -383,16 +383,6 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         showCard(FAILURE_CARD)
     }
 
-    private fun loadBuiltInServer() {
-        ApplicationManager.getApplication().executeOnPooledThread {
-            val manager = BuiltInServerManager.getInstance()
-            val url = previewUrl(null)
-            ApplicationManager.getApplication().invokeLater({
-                if (!disposed) openGenerated(url)
-            }, ModalityState.any())
-        }
-    }
-
     /** Built-in server URL (with IDE auth token and preview token) of a project-relative file, or the project root. */
     private fun previewUrl(relativePath: String?): String {
         val manager = BuiltInServerManager.getInstance()
@@ -409,7 +399,10 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         )
 
     /** Opens a project HTML file in the preview. Safe to call from the EDT. */
-    override fun openFile(relativePath: String) {
+    override fun openFile(relativePath: String) = openFromBuiltInServer(relativePath)
+
+    /** A project file, or the project root for null, served by the built-in server. */
+    private fun openFromBuiltInServer(relativePath: String?) {
         ApplicationManager.getApplication().executeOnPooledThread {
             val url = previewUrl(relativePath)
             ApplicationManager.getApplication().invokeLater({
@@ -540,7 +533,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     }
 
     private fun isTrusted(origin: String?): Boolean =
-        TrustedOrigins.isTrusted(origin, previewOrigin?.let(TrustedOrigins::originOf), trustedOrigins.confirmed())
+        TrustedOrigins.isTrusted(origin, previewOrigin, trustedOrigins.confirmed())
 
     /**
      * Checked at handling time against the browser's current URL: `JBCefJSQuery` gives no frame or origin, so a
@@ -550,7 +543,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
 
     private fun onTrustButton() {
         val origin = currentOrigin ?: return
-        if (isTrusted(origin) && origin != previewOrigin?.let(TrustedOrigins::originOf)) {
+        if (isTrusted(origin) && origin != previewOrigin) {
             trustedOrigins.revoke(origin)
             browser.cefBrowser.reload()
             return
@@ -570,15 +563,12 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         SwingUtilities.invokeLater {
             if (disposed) return@invokeLater
             val origin = currentOrigin
-            val builtIn = origin != null && origin == previewOrigin?.let(TrustedOrigins::originOf)
+            val builtIn = origin != null && origin == previewOrigin
             trustButton.isVisible = origin != null && !builtIn
             trustButton.text = if (origin != null && isTrusted(origin)) "Revoke trust" else "Trust this origin"
             trustButton.toolTipText = origin
         }
     }
-
-    private fun originOfRaw(url: String?): String? =
-        try { URI(url ?: return null).let { "${it.scheme}://${it.host}:${it.port}" } } catch (e: java.net.URISyntaxException) { null }
 
     private fun setStatus(text: String) {
         ApplicationManager.getApplication().invokeLater({ if (!disposed) status.text = text }, ModalityState.any())

@@ -21,6 +21,10 @@ Run with real clicks in IntelliJ IDEA 2026.2.3 (stand-in, under Xvfb on GitHub, 
 `shop.php` listed `shop.php`, `menu.php`, `shop.css`, `base.css`, `shop.js`, and each click opened its file. Not
 checked by hand in WebStorm or PhpStorm, nor with VoiceOver.
 
+Acceptance findings (PR 23): the include comment broke a JSON answer without `Content-Type`; it is now added only to
+output starting with `<` (`check.sh` with `fragment.php`, seen failing before). The "Files:" caption uses the media
+bar's caption grey; measured in the new pictures 4.5:1 light and 6.2:1 dark.
+
 ## Fensterbreiten und Media-Query-Leiste (2026-12-25, PR #21)
 
 Vorschau mit Vorgaben (Phone 390, Tablet 768, Desktop 1280, Full width) und je `@media`-Breitengrenze einem

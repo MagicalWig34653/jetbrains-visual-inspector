@@ -211,7 +211,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 // The failure stays: the browser also navigates to show its own error page for the same address.
                 if (allowed && frame?.isMain == true) {
                     pageReady = false
-                    media.clear()
+                    media.leaving(request?.url)
                 }
                 return !allowed // true cancels
             }
@@ -227,6 +227,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                 if (frame?.isMain != true) return
                 val failure = PageStatus.loadFailure(failedUrl.orEmpty(), errorCode?.code ?: 0) ?: return
                 loadFailure = failure
+                media.clear()
                 pagePaths = emptySet()
                 loadedRelativePath = null
                 currentOrigin = null

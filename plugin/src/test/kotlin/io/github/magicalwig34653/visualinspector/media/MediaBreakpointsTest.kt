@@ -59,6 +59,48 @@ class MediaBreakpointsTest {
         assertEquals(3, place.line)
     }
 
+    private fun applies(query: String, width: Int) = MediaQueries.applies(query, width)
+
+    @Test fun aRuleWithTwoBoundsAppliesOnlyBetweenThem() {
+        val range = "(min-width: 600px) and (max-width: 899px)"
+        assertEquals(Applies.NO, applies(range, 599))
+        assertEquals(Applies.YES, applies(range, 700))
+        assertEquals(Applies.NO, applies(range, 1280))
+        assertEquals(Applies.YES, applies("screen and (400px < width <= 800px)", 800))
+        assertEquals(Applies.YES, applies("(max-width: 400px), (min-width: 900px)", 1000))
+        assertEquals(Applies.YES, applies("(max-width: 400px) or (min-width: 900px)", 1000))
+        assertEquals(Applies.NO, applies("print and (max-width: 500px)", 400))
+    }
+
+    @Test fun aRuleWithAConditionBesideTheWidthIsNotClaimedToApply() {
+        assertEquals(Applies.IF_OTHER, applies("(max-width: 600px) and (prefers-color-scheme: dark)", 400))
+        assertEquals(Applies.IF_OTHER, applies("(max-width: 600px) and (max-height: 400px)", 400))
+        assertEquals(Applies.IF_OTHER, applies("(max-width: 600px) and (min-width: 50vw)", 400))
+        assertEquals(Applies.NO, applies("(max-width: 600px) and (prefers-color-scheme: dark)", 700))
+    }
+
+    @Test fun aBarAppliesWhenOneOfItsRulesDoes() {
+        val found = resolver.resolve(MediaReport.parse(
+            """{"sheets":[{"queries":["(min-width: 600px) and (max-width: 899px)"]}]}""")!!)
+        val from600 = found.breakpoints.single { it.boundary.kind == MIN }
+        assertEquals(Applies.YES, from600.appliesAt(700))
+        assertEquals(Applies.NO, from600.appliesAt(1280))
+    }
+
+    @Test fun showsTheQueriesOfSheetsWithoutAProjectFileAndNamesUnreadableOnes() {
+        val found = resolver.resolve(MediaReport.parse(
+            """{"sheets":[{"queries":["(max-width: 500px)"]},{"href":"/@vite/gone.css","queries":["(max-width: 700px)"]},
+                {"unread":"cdn.example.com/kit.css"}]}""")!!)
+        assertEquals(listOf(500, 700), found.breakpoints.map { it.boundary.px })
+        assertEquals(emptyList<Place>(), found.breakpoints.flatMap { it.places })
+        assertEquals(listOf("cdn.example.com/kit.css"), found.unread)
+    }
+
+    @Test fun aProjectFileWinsOverWhatThePageReports() {
+        val found = resolver.resolve(MediaReport.parse("""{"sheets":[{"href":"/css/site.css","queries":["(max-width: 77px)"]}]}""")!!)
+        assertEquals(listOf(480, 900, 1100), found.breakpoints.map { it.boundary.px })
+    }
+
     @Test fun dropsReportsThatAreNotWhatThePageScriptSends() {
         assertNull(MediaReport.parse("nonsense"))
         assertNull(MediaReport.parse("""{"sheets":1}"""))

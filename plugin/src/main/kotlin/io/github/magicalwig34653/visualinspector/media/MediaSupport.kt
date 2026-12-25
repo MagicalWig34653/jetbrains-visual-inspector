@@ -23,6 +23,10 @@ import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
 
+/** The same page address, so loading it again is a reload. */
+internal fun samePage(url: String?, shown: String?): Boolean =
+    url != null && url.substringBefore('#') == shown?.substringBefore('#')
+
 /**
  * Connects the [MediaBar] and the [WidthFrame] with the preview browser. [trusted] is asked before page data is
  * used, [read] returns the text whose offsets the editor uses.
@@ -41,6 +45,7 @@ class MediaSupport(
     private val refresh = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
     /** Last stylesheet report of the loaded page, and the files its bars came from. */
     @Volatile private var report: MediaReport? = null
+    private var shownUrl: String? = null
     private var files: Set<String> = emptySet()
     @Volatile private var disposed = false
 
@@ -78,6 +83,7 @@ class MediaSupport(
 
     /** The inspector is in the loaded page: ask it for the stylesheets. */
     fun pageLoaded() {
+        shownUrl = browser.cefBrowser.url
         val send = query.inject("m", "function(r){}", "function(c,m){}")
         browser.cefBrowser.executeJavaScript(
             "if(window.__viSend&&window.startInspector){window.__viSend.media=function(m){$send};" +
@@ -88,9 +94,15 @@ class MediaSupport(
         SwingUtilities.invokeLater { if (!disposed) { frame.revalidate(); showWidth() } }
     }
 
-    /** The page is being left. The chosen width stays for the next one. */
+    /** A navigation to [url] starts. A reload keeps the bars until the new report, so nothing jumps. */
+    fun leaving(url: String?) {
+        if (samePage(url, shownUrl)) report = null else clear()
+    }
+
+    /** Nothing is known about the page any more. The chosen width stays for the next one. */
     fun clear() {
         report = null
+        shownUrl = null
         SwingUtilities.invokeLater {
             if (disposed) return@invokeLater
             files = emptySet()
@@ -107,7 +119,7 @@ class MediaSupport(
                 // Not for a page that has been left meanwhile.
                 if (disposed || report !== wanted) return@invokeLater
                 files = result.files
-                bar.show(result.breakpoints)
+                bar.show(result.breakpoints, result.unread)
                 showWidth()
             }, ModalityState.any())
         }

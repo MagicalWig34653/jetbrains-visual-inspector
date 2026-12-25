@@ -29,6 +29,8 @@ import javax.swing.ScrollPaneConstants
 private val PRESETS = listOf("Phone 390" to 390, "Tablet 768" to 768, "Desktop 1280" to 1280, "Full width" to null)
 private val MAX_COLOR = JBColor(Color(0x1A7F37), Color(0x57AB5A))
 private val MIN_COLOR = JBColor(Color(0x8250DF), Color(0xB083F0))
+// The IDE's help text color stays below 4.5:1 on the dark tool window.
+private val CAPTION_COLOR = JBColor(Color(0x6C707E), Color(0x9DA0A8))
 private const val VISIBLE_ROWS = 4
 private const val MAX_UNREAD = 3
 
@@ -52,11 +54,11 @@ class MediaBar(private val setWidth: (Int?) -> Unit, private val open: (Place) -
     private val group = ButtonGroup()
     private val current = JBLabel()
     private val hint = JBLabel().apply {
-        foreground = UIUtil.getContextHelpForeground()
+        foreground = CAPTION_COLOR
         border = JBUI.Borders.empty(0, 8, 2, 8)
     }
     val note = JBLabel("No @media width rules in the stylesheets of this page").apply {
-        foreground = UIUtil.getContextHelpForeground()
+        foreground = CAPTION_COLOR
         border = JBUI.Borders.empty(0, 8, 4, 8)
         isVisible = false
     }
@@ -159,7 +161,7 @@ class MediaBar(private val setWidth: (Int?) -> Unit, private val open: (Place) -
 
     private fun ruleLink(places: List<Place>): JComponent {
         val first = places.firstOrNull() ?: return JBLabel("no project file").apply {
-            foreground = UIUtil.getContextHelpForeground()
+            foreground = CAPTION_COLOR
             toolTipText = "The rule is not in a file of this project, for example added by a script"
         }
         val more = places.size - 1

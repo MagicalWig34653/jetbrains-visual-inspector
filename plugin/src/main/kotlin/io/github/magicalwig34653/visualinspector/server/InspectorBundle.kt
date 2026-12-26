@@ -17,7 +17,7 @@ object InspectorBundle {
      * Inspect mode starts ON; `window.__viReceive.mode(bool)` is the host's toggle (a property, not a new global).
      * [projectRoots] lets framework adapters turn absolute component paths into project-relative ones. The host
      * also learns which files own elements in the page (to match editor files), again whenever the page changes. */
-    fun bootstrap(bundle: String, projectRoots: List<String> = emptyList()): String = """
+    fun bootstrap(bundle: String, projectRoots: List<String> = emptyList(), inspect: Boolean = true): String = """
 (function(){
 if(window.__viStarted)return;
 $bundle

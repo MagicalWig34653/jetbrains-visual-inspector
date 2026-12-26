@@ -16,6 +16,7 @@ import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.util.Alarm
+import io.github.magicalwig34653.visualinspector.related.RelatedReport
 
 /**
  * Keeps the preview in step with the project's files: stylesheet text shows while it is typed, a saved file
@@ -43,6 +44,8 @@ class PreviewSync(
             override fun after(events: List<VFileEvent>) = saved(events.filterIsInstance<VFileContentChangeEvent>().map { it.file })
         })
     }
+
+    fun pageFiles(files: List<String>, report: RelatedReport?) {}
 
     private fun relativePath(file: VirtualFile): String? =
         project.guessProjectDir()?.let { VfsUtilCore.getRelativePath(file, it) }

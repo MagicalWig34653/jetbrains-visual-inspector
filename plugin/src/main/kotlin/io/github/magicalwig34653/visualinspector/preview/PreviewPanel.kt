@@ -138,7 +138,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     @Volatile private var previewOrigin: String? = null
     @Volatile private var disposed = false
     val component: JComponent = JPanel(BorderLayout())
-    private val sync = PreviewSync(project, this, ::runInPage, { browser.cefBrowser.reload() }, ::changesPage)
+    private val sync = PreviewSync(project, this, ::runInPage, { browser.cefBrowser.reloadIgnoreCache() }, ::changesPage)
 
     init {
         Disposer.register(parent, this)
@@ -497,13 +497,17 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             val files = RelatedFiles(base, project.name).resolve(report, markup)
             ApplicationManager.getApplication().invokeLater({
                 // Not for a page that has been left meanwhile.
-                if (!disposed && relatedReport === report) relatedBar.show(files)
+                if (!disposed && relatedReport === report) {
+                    relatedBar.show(files)
+                    sync.pageFiles(files, report)
+                }
             }, ModalityState.any())
         }
     }
 
     private fun clearRelated() {
         relatedReport = null
+        sync.pageFiles(emptyList(), null)
         SwingUtilities.invokeLater { if (!disposed) relatedBar.show(emptyList()) }
     }
 

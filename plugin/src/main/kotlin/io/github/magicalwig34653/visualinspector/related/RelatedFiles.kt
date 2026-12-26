@@ -69,10 +69,12 @@ class RelatedFiles(private val base: Path, private val projectName: String) {
 
     private fun String.extension() = substringAfterLast('.', "").lowercase()
 
-    private companion object {
-        val INDEXES = listOf("index.php", "index.html", "index.htm")
-        val PAGE_EXTENSIONS = setOf("php", "html", "htm")
-        val SCRIPT_EXTENSIONS = setOf("js", "mjs", "ts", "jsx", "tsx", "vue")
-        val DEPENDENCY = Regex("(^|/)(vendor|node_modules)/")
+    companion object {
+        fun isScript(path: String) = path.substringAfterLast('.', "").lowercase() in SCRIPT_EXTENSIONS
+
+        private val INDEXES = listOf("index.php", "index.html", "index.htm")
+        private val PAGE_EXTENSIONS = setOf("php", "html", "htm")
+        private val SCRIPT_EXTENSIONS = setOf("js", "mjs", "ts", "jsx", "tsx", "vue")
+        private val DEPENDENCY = Regex("(^|/)(vendor|node_modules)/")
     }
 }

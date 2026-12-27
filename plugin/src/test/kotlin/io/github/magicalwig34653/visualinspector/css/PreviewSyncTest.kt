@@ -8,6 +8,7 @@ import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.HeavyPlatformTestCase
+import io.github.magicalwig34653.visualinspector.related.RelatedReport
 import java.nio.file.Files
 
 /** What the preview is told when project files are edited and saved, and what the style list does. */
@@ -62,6 +63,27 @@ class PreviewSyncTest : HeavyPlatformTestCase() {
         runWriteActionAndWait { VfsUtil.saveText(page, "<p>2</p>") }
         assertEquals(1, reloads)
     }
+
+    fun testSavingAScriptOfThePageReloadsIt() {
+        val shop = file("js/shop.js", "let a = 1")
+        val foreign = file("js/other.js", "let b = 1")
+        sync().pageFiles(listOf("index.php", "js/shop.js"), report("/js/shop.js"))
+
+        runWriteActionAndWait { VfsUtil.saveText(foreign, "let b = 2") }
+        assertEquals("a script the page does not load", 0, reloads)
+        runWriteActionAndWait { VfsUtil.saveText(shop, "let a = 2") }
+        assertEquals(1, reloads)
+    }
+
+    fun testAPageWithItsOwnReloadingIsNotReloadedForScripts() {
+        val shop = file("src/shop.js", "let a = 1")
+        sync().pageFiles(listOf("index.php", "src/shop.js"), report("/@vite/client", "/src/shop.js"))
+
+        runWriteActionAndWait { VfsUtil.saveText(shop, "let a = 2") }
+        assertEquals("Vite replaces the module itself", 0, reloads)
+    }
+
+    private fun report(vararg scripts: String) = RelatedReport("/index.php", null, emptyList(), emptyList(), scripts.toList())
 
     fun testCssInsideAPhpPageShowsOnSaveNotWhileTyping() {
         val page = file("index.php", "<style>.a { color: red; }</style><p class=\"a\">1</p>")

@@ -14,10 +14,11 @@ object InspectorBundle {
     }
 
     /** Page bootstrap: the bundle, then a transport bound to `window.__viSend` (JCEF query, set up by the host).
-     * Inspect mode starts ON; `window.__viReceive.mode(bool)` is the host's toggle (a property, not a new global).
+     * [inspect] is the user's current choice, so it
+     * survives reloads and page changes; `window.__viReceive.mode(bool)` is the host's toggle (a property, not a new global).
      * [projectRoots] lets framework adapters turn absolute component paths into project-relative ones. The host
      * also learns which files own elements in the page (to match editor files), again whenever the page changes. */
-    fun bootstrap(bundle: String, projectRoots: List<String> = emptyList()): String = """
+    fun bootstrap(bundle: String, projectRoots: List<String> = emptyList(), inspect: Boolean = true): String = """
 (function(){
 if(window.__viStarted)return;
 $bundle
@@ -36,7 +37,7 @@ window.__viReceive.mode=function(o){h.setInspectMode(!!o);};
 window.__viReceive.selector=function(s){h.highlightSelector(s);};
 window.__viReceive.css=function(p,t){h.applyCss(p,t);};
 window.__viReceive.saved=function(p){if(!h.reloadStyles(p))location.reload();};
-h.setInspectMode(true);
+h.setInspectMode($inspect);
 var sent='',listed='',due=0;
 function report(){due=0;try{var p=JSON.stringify(h.paths().slice(0,200));if(p!==sent){sent=p;window.__viSend.paths(p);}}catch(e){}
 try{var f=JSON.stringify(h.related());if(f!==listed){listed=f;window.__viSend.related(f);}}catch(e){}}

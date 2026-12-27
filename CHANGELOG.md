@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- PHP pages that compress their output keep their list of included files, also when they close the compressing
+  buffer themselves, leave a buffer open above it or compress with their own `gzencode` callback.
 - "Inspect: off" stays off after a reload, a save or a page change.
 - A bar above the preview lists the files of the page (the page, PHP includes, stylesheets, your scripts); a click opens the file.
 - The PHP support ends pages that have markup with one HTML comment naming the included files.

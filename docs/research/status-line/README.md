@@ -13,5 +13,9 @@ laufen; sonst ist der Plugin-Code der dieses Stands.
 | `2-opened-light` | Klick auf die Überschrift: „Opened demo.php (h1.row)“ |
 | `4-missing-file-dark` | Datei nach dem Laden gelöscht: was nicht ging und der nächste Schritt |
 | `5-narrow-light` | Schmales Fenster: der Satz bricht um und bleibt vollständig |
+| `6-inspect-off-light` | „Inspect: off“, Seite neu geladen: die Zeile nennt zuerst den Schalter |
+
+Lauf zu `6-inspect-off-light` am 2026-12-28 auf dem mit PR 29 bis 31 zusammengeführten Stand (8efbaa6); dort
+liefen die Klickfälle noch einmal mit gleichem Ergebnis.
 
 Nicht geprüft: WebStorm und PhpStorm von Hand, vergrößerte IDE-Schrift, VoiceOver.

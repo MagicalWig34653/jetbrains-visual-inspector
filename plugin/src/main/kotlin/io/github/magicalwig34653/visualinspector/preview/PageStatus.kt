@@ -23,12 +23,14 @@ object PageStatus {
     const val STILL_LOADING = "The page is still loading. Try again in a moment."
 
     /** Status after a message from the page or an open from the IDE: plain words, never a code. */
-    fun of(outcome: PageOutcome): String = when (outcome) {
+    fun of(outcome: PageOutcome, inspect: Boolean = true): String = when (outcome) {
         is PageOutcome.Opened -> "Opened ${outcome.path}" + (outcome.label?.let { " ($it)" } ?: "")
         is PageOutcome.NotOpened -> "Could not open ${outcome.path}: " +
             if (outcome.reason == ErrorCode.DENIED) "it leads outside this project."
             else "the file is not in this project. Reload the page and try again."
-        PageOutcome.Ready -> "Ready. Click an element on the page to open its code."
+        PageOutcome.Ready ->
+            if (inspect) "Ready. Click an element on the page to open its code."
+            else "Ready. Turn Inspect on, then click an element on the page to open its code."
         is PageOutcome.NoSource -> "Nothing to open: ${outcome.element} is not written in your files."
         is PageOutcome.Refused -> "Nothing opened: " + when (outcome.reason) {
             ErrorCode.DENIED -> "this page is not trusted. Use \"Trust this origin\" to allow it."

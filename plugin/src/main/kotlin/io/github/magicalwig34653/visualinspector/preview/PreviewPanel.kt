@@ -207,7 +207,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         query.addHandler { raw ->
             val handled = messageHandler.handle(raw)
             (handled.message as? BridgeMessage.Navigate)?.let { host.lastNavigate = it }
-            setStatus(PageStatus.of(handled.outcome))
+            setStatus(PageStatus.of(handled.outcome, inspectWanted))
             JBCefJSQuery.Response(handled.reply)
         }
 

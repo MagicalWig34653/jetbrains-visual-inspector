@@ -49,6 +49,13 @@ class PageStatusTest {
         assertEquals("Ready. Click an element on the page to open its code.", status("""{"v":1,"type":"hello"}"""))
     }
 
+    @Test fun withInspectOffTheReadyTextNamesTheButtonFirst() {
+        assertEquals(
+            "Ready. Turn Inspect on, then click an element on the page to open its code.",
+            PageStatus.of(PageOutcome.Ready, inspect = false),
+        )
+    }
+
     @Test fun anElementWithoutSourceIsNamed() {
         assertEquals(
             "Nothing to open: p.note is not written in your files.",

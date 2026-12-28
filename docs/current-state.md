@@ -1,6 +1,6 @@
 # Current state
 
-Last updated: 2026-12-25 (one way to open a built-in server page); before that 2026-12-25 (related files bar); before that 2026-12-24 (release 0.1.0); before that 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
+Last updated: 2026-12-26 (Inspect stays off); before that 2026-12-26 (reload on script save); before that 2026-12-25 (one way to open a built-in server page); before that 2026-12-25 (related files bar); before that 2026-12-24 (release 0.1.0); before that 2026-12-24 (honest messages); before that 2026-12-24 (version 0.1.0); before that 2026-12-23 (rule properties); before that 2026-12-22 (PHP and CSS below); before that 2026-12-14 (PHP section below); before that 2026-12-03, state taken from code, tests and git (commit 8eb1f28), plus the phase 2 status below.
 
 Repository: <https://github.com/MagicalWig34653/jetbrains-visual-inspector>
 
@@ -14,6 +14,27 @@ tests; only the exit criterion's remaining manual/real-engine checks and PhpStor
 `PageMessageHandler` returns the reply and what happened (`PageOutcome`); `PageStatus.of` words it, one test per
 outcome in `PageStatusTest`. The line wraps in a narrow tool window.
 Run with real clicks in IntelliJ IDEA 2026.2.3 under Xvfb on GitHub, before and after: `docs/research/status-line/`.
+
+## Compressed PHP pages (2026-12-25, card 7388E312)
+
+Pages that close their `ob_gzhandler` buffer themselves, leave a buffer open above it or compress with their own
+callback now name their includes: the script's buffer unpacks, appends the comment and packs again
+(`docs/php.md`). `php-support/tests/check.sh` with `compressed-closed.php`, `compressed-stacked.php` and
+`compressed-own.php` failed before the fix and passes with host PHP 8.6. Brotli is not covered.
+Run in a test IDE (IntelliJ IDEA stand-in) with before/after pictures: `docs/research/compressed-pages/`.
+
+## Reload on script save (2026-12-26, card 32EEBD3F, PR 31)
+
+Saving a script the page loads (as listed in the related-files bar) reloads the preview, bypassing the browser
+cache. A page with `/@vite/client` is left to Vite. Not covered: modules that are only imported by another
+script (the page does not list them), and Vite on another origin than the page (its scripts are not listed
+either). Tests: `PreviewSyncTest` (red in CI first). Run in a test IDE with pictures: `docs/research/script-reload/`.
+
+## Inspect off stays off (2026-12-26, card 7582BB83, PR 30)
+
+A new page (reload, save, Go, link) starts with the Inspect button's state instead of always on; button and
+Alt+click both set it. `InspectorBundle.bootstrap(..., inspect)`, `PreviewPanel.inspectWanted`. Test:
+`InspectToggleTest`. Run in a test IDE with pictures: `docs/research/inspect-off/`.
 
 ## Address bar (2026-12-25, card B8360785, PR 29)
 
@@ -44,7 +65,8 @@ checked by hand in WebStorm or PhpStorm, nor with VoiceOver.
 Acceptance findings (PR 23): the include comment broke a JSON answer without `Content-Type`; it is now added only to
 output starting with `<` (`check.sh` with `fragment.php`, seen failing before). The "Files:" caption uses the media
 bar's caption grey; measured in the new pictures 4.5:1 light and 6.2:1 dark. Second round: pages using `ob_gzhandler` lost the comment;
-they now get it inside their own buffer (`check.sh` with `compressed.php`, seen failing before).
+they got it inside their own buffer
+(`check.sh` with `compressed.php`; replaced, see "Compressed PHP pages").
 
 ## Fensterbreiten und Media-Query-Leiste (2026-12-25, PR #21)
 

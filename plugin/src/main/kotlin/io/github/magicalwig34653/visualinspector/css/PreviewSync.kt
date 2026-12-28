@@ -16,6 +16,8 @@ import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.util.Alarm
+import io.github.magicalwig34653.visualinspector.related.RelatedFiles
+import io.github.magicalwig34653.visualinspector.related.RelatedReport
 
 /**
  * Keeps the preview in step with the project's files: stylesheet text shows while it is typed, a saved file
@@ -34,6 +36,7 @@ class PreviewSync(
 ) {
     private val alarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, parent)
     private val gson = GsonBuilder().create()
+    @Volatile private var scripts: Set<String> = emptySet()
 
     init {
         EditorFactory.getInstance().eventMulticaster.addDocumentListener(object : DocumentListener {
@@ -42,6 +45,12 @@ class PreviewSync(
         project.messageBus.connect(parent).subscribe(VirtualFileManager.VFS_CHANGES, object : BulkFileListener {
             override fun after(events: List<VFileEvent>) = saved(events.filterIsInstance<VFileContentChangeEvent>().map { it.file })
         })
+    }
+
+    /** The page's scripts among its project [files]. A page served by Vite replaces its modules itself. */
+    fun pageFiles(files: List<String>, report: RelatedReport?) {
+        val reloadsItself = report?.scripts?.any { it.endsWith("/@vite/client") } == true
+        scripts = if (reloadsItself) emptySet() else files.filter(RelatedFiles::isScript).toSet()
     }
 
     private fun relativePath(file: VirtualFile): String? =
@@ -65,7 +74,7 @@ class PreviewSync(
             val path = relativePath(file) ?: continue
             when {
                 file.isCss() -> run("if(window.__viReceive&&window.__viReceive.saved)window.__viReceive.saved(${gson.toJson(path)});")
-                file.extension?.lowercase() in PAGE_EXTENSIONS && showsFile(path) -> reload()
+                path in scripts || file.extension?.lowercase() in PAGE_EXTENSIONS && showsFile(path) -> reload()
             }
         }
     }

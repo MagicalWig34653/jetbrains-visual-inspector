@@ -122,6 +122,8 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     /** Files that have elements in the loaded page, from their `data-vi-src` attributes (not from the URL). */
     @Volatile private var pagePaths: Set<String> = emptySet()
     private val inspectToggle = inspectToggleButton()
+    /** The button's state for the load handler's thread; every new page starts with it. */
+    @Volatile private var inspectWanted = inspectToggle.isSelected
     /** Project-relative path of the HTML file currently shown (null when not an IDE-served project page). */
     @Volatile override var loadedRelativePath: String? = null
         private set
@@ -145,7 +147,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
     @Volatile private var previewOrigin: String? = null
     @Volatile private var disposed = false
     val component: JComponent = JPanel(BorderLayout())
-    private val sync = PreviewSync(project, this, ::runInPage, { browser.cefBrowser.reload() }, ::changesPage)
+    private val sync = PreviewSync(project, this, ::runInPage, { browser.cefBrowser.reloadIgnoreCache() }, ::changesPage)
 
     init {
         Disposer.register(parent, this)
@@ -297,7 +299,7 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
                         "window.__viSend.paths=function(p){$pathsSend};window.__viSend.styles=function(s){$stylesSend};" +
                         "window.__viSend.highlighted=function(n){$highlightedSend};" +
                         "window.__viSend.related=function(f){$relatedSend};" +
-                        InspectorBundle.bootstrap(bundle, projectRoots()),
+                        InspectorBundle.bootstrap(bundle, projectRoots(), inspectWanted),
                     frame.url, 0,
                 )
                 pageReady = true
@@ -314,6 +316,8 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
         val go = JButton("Go").apply { addActionListener { loadTyped() } }
         address.addActionListener { loadTyped() }
         inspectToggle.addActionListener { setInspectMode(inspectToggle.isSelected) }
+        // Also fires when Alt+click in the page moved the button (no ActionListener then).
+        inspectToggle.addItemListener { inspectWanted = inspectToggle.isSelected }
         val builtIn = JButton("Built-in server").apply { addActionListener { openFromBuiltInServer(null) } }
         val south = JPanel(BorderLayout()).apply {
             add(status, BorderLayout.CENTER)
@@ -486,13 +490,17 @@ class PreviewPanel(private val project: Project, parent: Disposable) : Disposabl
             val files = RelatedFiles(base, project.name).resolve(report, markup)
             ApplicationManager.getApplication().invokeLater({
                 // Not for a page that has been left meanwhile.
-                if (!disposed && relatedReport === report) relatedBar.show(files)
+                if (!disposed && relatedReport === report) {
+                    relatedBar.show(files)
+                    sync.pageFiles(files, report)
+                }
             }, ModalityState.any())
         }
     }
 
     private fun clearRelated() {
         relatedReport = null
+        sync.pageFiles(emptyList(), null)
         SwingUtilities.invokeLater { if (!disposed) relatedBar.show(emptyList()) }
     }
 

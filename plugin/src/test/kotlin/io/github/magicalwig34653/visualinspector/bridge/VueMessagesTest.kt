@@ -17,7 +17,7 @@ class VueMessagesTest {
         val app = fixtures.resolve("vue-site").toRealPath()
         val handler = PageMessageHandler({ app }, { file, offset -> opened += "${app.relativize(file)}:$offset" }, { _, _, _ -> }, { true })
 
-        for ((_, message) in golden.entrySet()) assertTrue(handler.handle(message.asString).contains("\"ack\""))
+        for ((_, message) in golden.entrySet()) assertTrue(handler.handle(message.asString).reply.contains("\"ack\""))
 
         assertEquals(listOf("src/components/TodoItem.vue:0", "src/App.vue:0", "src/components/Panel.vue:0"), opened)
     }

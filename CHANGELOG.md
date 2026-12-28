@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The status line under the preview says in plain words what a click did, without internal codes, and wraps in a narrow tool window.
 - PHP pages that compress their output keep their list of included files, also when they close the compressing
   buffer themselves, leave a buffer open above it or compress with their own `gzencode` callback.
 - "Inspect: off" stays off after a reload, a save or a page change.

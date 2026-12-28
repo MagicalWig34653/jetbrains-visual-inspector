@@ -67,7 +67,7 @@ class PhpEndToEndTest : BasePlatformTestCase() {
             for ((name, path, offset) in tags) {
                 var opened: Pair<Path, Int>? = null
                 val handler = PageMessageHandler({ root }, { f, o -> opened = f to o }, { _, _, _ -> }, { true })
-                val reply = handler.handle("""{"v":1,"type":"navigate","path":"$path","offset":$offset}""")
+                val reply = handler.handle("""{"v":1,"type":"navigate","path":"$path","offset":$offset}""").reply
                 assertTrue("$path:$offset -> $reply", reply.contains("\"ack\""))
 
                 val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(opened!!.first)!!

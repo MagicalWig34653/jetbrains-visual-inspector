@@ -35,7 +35,7 @@ class IdeUnmappableNotifier(
     override fun notify(tag: String, label: String?, ancestor: Ancestor?) {
         val what = StringUtil.escapeXmlEntities(label ?: "<$tag>")
         val n = NotificationGroupManager.getInstance().getNotificationGroup("Visual Inspector")
-            .createNotification("Visual Inspector", "$what has no source location (generated at runtime).", NotificationType.INFORMATION)
+            .createNotification("Visual Inspector", PageStatus.noSourceHint(what), NotificationType.INFORMATION)
         if (ancestor != null) {
             val name = StringUtil.escapeXmlEntities(ancestor.label ?: ancestor.path)
             n.addAction(NotificationAction.createSimple("Go to nearest ancestor with a location: $name") {

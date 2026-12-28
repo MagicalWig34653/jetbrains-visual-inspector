@@ -31,7 +31,9 @@ object PageStatus {
         PageOutcome.Ready ->
             if (inspect) "Ready. Click an element on the page to open its code."
             else "Ready. Turn Inspect on, then click an element on the page to open its code."
-        is PageOutcome.NoSource -> "Nothing to open: ${outcome.element} is not written in your files."
+        is PageOutcome.NoSource ->
+            "Nothing opened: ${noSourceHint(outcome.element).replaceFirstChar { it.lowercase() }} " +
+                "A script or PHP code may have built it."
         is PageOutcome.Refused -> "Nothing opened: " + when (outcome.reason) {
             ErrorCode.DENIED -> "this page is not trusted. Use \"Trust this origin\" to allow it."
             ErrorCode.BAD_PATH -> "the page points to a file this project cannot open."
@@ -41,6 +43,9 @@ object PageStatus {
                 "the click could not be read. Reload the page and try again."
         }
     }
+
+    /** Balloon text for an element without a source line; the status line says the same. */
+    fun noSourceHint(element: String) = "No source line is known for $element."
 
     /** Status after the page answered how many places it framed for [label]. */
     fun highlighted(label: String, count: Int): String = when (count) {

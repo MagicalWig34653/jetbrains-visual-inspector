@@ -57,11 +57,19 @@ class PageStatusTest {
     }
 
     @Test fun anElementWithoutSourceIsNamed() {
+        // The element may well be in the user's files (a script or a PHP string writes it), so no claim about them.
         assertEquals(
-            "Nothing to open: p.note is not written in your files.",
+            "Nothing opened: no source line is known for p.note. A script or PHP code may have built it.",
             status("""{"v":1,"type":"unmappable","tag":"p","label":"p.note"}"""),
         )
-        assertEquals("Nothing to open: <canvas> is not written in your files.", status("""{"v":1,"type":"unmappable","tag":"canvas"}"""))
+        assertEquals(
+            "Nothing opened: no source line is known for <canvas>. A script or PHP code may have built it.",
+            status("""{"v":1,"type":"unmappable","tag":"canvas"}"""),
+        )
+    }
+
+    @Test fun theBalloonAgreesWithTheStatusLine() {
+        assertEquals("No source line is known for p.note.", PageStatus.noSourceHint("p.note"))
     }
 
     @Test fun anUntrustedPageOpensNothing() {

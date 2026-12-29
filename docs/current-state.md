@@ -337,7 +337,7 @@ Not testable headlessly: `PreviewPanel`/JCEF, `InspectorActions`, `IdeBridgeSupp
 ## PHP in the preview (2026-11-08)
 
 Coded (ADR 0010, `docs/php.md`): external localhost origins run the overlay only after the user
-confirms that exact origin once ("Trust this origin", stored per project, revocable); the bridge also
+confirms that exact origin once ("Trust host:port…" above the page, stored per project, revocable); the bridge also
 answers `denied` for untrusted origins; highlight works on `.php` files via the HTML PSI view.
 Verified in this session: `scripts/gradle-docker.sh test verifyPlugin`, 51 of 51 tests, Verifier
 Compatible with both products. **Not verified:** the whole flow in a real IDE, PhpStorm, PHP PSI

@@ -1,7 +1,7 @@
 package io.github.magicalwig34653.visualinspector.preview
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import com.intellij.ui.HyperlinkLabel
+import com.intellij.ui.components.ActionLink
 import java.awt.Component
 import java.awt.Container
 import javax.swing.JLabel
@@ -14,7 +14,8 @@ class TrustBannerTest : BasePlatformTestCase() {
     private fun all(of: Component = banner.component): List<Component> =
         listOf(of) + (of as? Container)?.components.orEmpty().flatMap(::all)
 
-    private fun link() = all().filterIsInstance<HyperlinkLabel>().single()
+    /** An ActionLink is a button, so Tab reaches it and shows where the focus is; the platform's label link is skipped. */
+    private fun link() = all().filterIsInstance<ActionLink>().single()
 
     fun testItIsHiddenWhileThereIsNothingToAllow() {
         assertFalse(banner.component.isVisible)

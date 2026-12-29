@@ -22,6 +22,9 @@ object PageStatus {
         "Keyboard in the preview: Alt+arrow keys choose an element, Enter opens it."
     const val STILL_LOADING = "The page is still loading. Try again in a moment."
 
+    /** Status while the page's server is not trusted; the way to allow it is above the page. */
+    fun inspectorOff(origin: String): String = "Inspector is off for ${origin.substringAfter("://")}."
+
     /** Status after a message from the page or an open from the IDE: plain words, never a code. */
     fun of(outcome: PageOutcome, inspect: Boolean = true): String = when (outcome) {
         is PageOutcome.Opened -> "Opened ${outcome.path}" + (outcome.label?.let { " ($it)" } ?: "")

@@ -12,6 +12,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class PageStatusTest {
+    @Test fun anUntrustedServerIsNamedShortInTheStatusLine() {
+        assertEquals("Inspector is off for localhost:8765.", PageStatus.inspectorOff("http://localhost:8765"))
+    }
+
     @get:Rule val project = TemporaryFolder()
 
     private fun handler(trusted: Boolean = true) =
@@ -74,7 +78,7 @@ class PageStatusTest {
 
     @Test fun anUntrustedPageOpensNothing() {
         assertEquals(
-            "Nothing opened: this page is not trusted. Use \"Trust this origin\" to allow it.",
+            "Nothing opened: this page is not trusted. Use the \"Trust …\" link above the page.",
             status("""{"v":1,"type":"hello"}""", trusted = false),
         )
     }

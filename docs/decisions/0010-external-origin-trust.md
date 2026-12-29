@@ -12,10 +12,10 @@ localhost port is not under the plugin's control, and any local process can list
 
 - The overlay and bridge run on an external origin only after the user confirms that exact scheme, host and
   port once (`http://localhost:8000` is not `http://127.0.0.1:8000` and not `http://localhost:8001`).
-- Confirmation is explicit: a dialog started by the "Trust this origin" button in the preview. Never
+- Confirmation is explicit: a dialog started by the "Trust host:port…" link above the preview. Never
   automatic; typing a URL in the address bar does not trust it.
 - Confirmed origins are stored per project (`TrustedOriginsService`, workspace file, per user, not shared
-  through VCS) and can be revoked with the same button ("Revoke trust"). Stored values are re-validated on
+  through VCS) and can be revoked with "Revoke trust" at the bottom of the preview. Stored values are re-validated on
   every read.
 - Still only `http` on `localhost` and `127.0.0.1` (`PreviewUrlPolicy`).
 - The built-in server origin stays trusted, but only for pages opened with the preview token.

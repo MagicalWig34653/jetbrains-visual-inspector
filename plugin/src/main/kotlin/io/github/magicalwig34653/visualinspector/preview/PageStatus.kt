@@ -22,6 +22,9 @@ object PageStatus {
         "Keyboard in the preview: Alt+arrow keys choose an element, Enter opens it."
     const val STILL_LOADING = "The page is still loading. Try again in a moment."
 
+    /** Status while the page's server is not trusted; the way to allow it is above the page. */
+    fun inspectorOff(origin: String): String = "Inspector is off for ${origin.substringAfter("://")}."
+
     /** Status after a message from the page or an open from the IDE: plain words, never a code. */
     fun of(outcome: PageOutcome, inspect: Boolean = true): String = when (outcome) {
         is PageOutcome.Opened -> "Opened ${outcome.path}" + (outcome.label?.let { " ($it)" } ?: "")
@@ -35,7 +38,7 @@ object PageStatus {
             "Nothing opened: ${noSourceHint(outcome.element).replaceFirstChar { it.lowercase() }} " +
                 "A script or PHP code may have built it."
         is PageOutcome.Refused -> "Nothing opened: " + when (outcome.reason) {
-            ErrorCode.DENIED -> "this page is not trusted. Use \"Trust this origin\" to allow it."
+            ErrorCode.DENIED -> "this page is not trusted. Use the \"Trust …\" link above the page."
             ErrorCode.BAD_PATH -> "the page points to a file this project cannot open."
             ErrorCode.BAD_VERSION, ErrorCode.UNKNOWN_TYPE, ErrorCode.UNKNOWN_FIELD ->
                 "the page and the plugin do not match. Reload the page."

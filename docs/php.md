@@ -50,9 +50,9 @@ docker run --rm -p 8000:8000 -v "$PWD":/app:ro -w /app/test-fixtures/php-site \
 ## 3. Use in the IDE
 
 1. Run "Open Local Server Page in Visual Inspector" (Tools menu or editor context menu), type the page URL, press Enter.
-2. The page loads without the inspector. Press "Trust this origin" and confirm once; the page reloads with
-   the overlay. Trust is per exact `scheme://host:port`, stored per project, and revocable with the same
-   button. The plugin never starts servers.
+2. The page loads without the inspector. Click "Trust localhost:…" above the page and confirm once; the page reloads with
+   the overlay. Trust is per exact `scheme://host:port`, stored per project, and revocable with "Revoke trust" at
+   the bottom of the preview. The plugin never starts servers.
 3. Click an element to open its source. In a `.php` file, "Highlight in Visual Inspector Preview" works when
    the page contains elements from that file (matched by the attribute paths, not the URL).
 4. **CSS:** after a click, the list under the preview shows the CSS rules of the element, strongest first; a

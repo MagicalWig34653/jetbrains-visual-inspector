@@ -52,13 +52,13 @@ Parts: `preview/PreviewAddress.kt` (`AddressFollower`), `preview/PreviewToolbar.
 No behaviour change intended. Tests: the existing origin and server tests in CI; run in a test IDE with pictures:
 `docs/research/built-in-server/`.
 
-## Banner for an untrusted page (2026-12-25, card 3B812633, HIG finding H-6) - not yet verified
+## Banner for an untrusted page (2026-12-29, card 3B812633, HIG finding H-6, PR 34)
 
 While the server of the loaded page is not trusted, a warning banner above the page says "Clicks are off." with the
-link "Trust host:port…" (`preview/TrustBanner.kt`); the bottom bar keeps only "Revoke trust". Tests:
-`TrustBannerTest`, `PageStatusTest`. **Nothing of it has been compiled or run** (the shared VM's build lock never
-became free): neither red nor green run, no run in an IDE, no pictures. Open: CI, the click-through (untrusted,
-allow, click an element), pictures light, dark and narrow, keyboard reach of the link.
+link "Trust host:port…" (`preview/TrustBanner.kt`); the bottom bar keeps only "Revoke trust". The link is an
+`ActionLink`, so Tab reaches it. Tests: `TrustBannerTest`, `PageStatusTest` (red in CI first). Run in a test IDE
+with real clicks (untrusted, trust, confirm, click an element) and pictures: `docs/research/trust-banner/`.
+Not checked: WebStorm/PhpStorm by hand, VoiceOver.
 
 ## Related files bar (2026-12-25, card 7099F757, PR 19)
 
